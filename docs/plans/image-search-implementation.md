@@ -10,6 +10,8 @@ Run the phases in order. Check off a task when its evidence is recorded. Revisit
 
 ## 1. Qualify the model and define acceptance
 
+Use the [folder-based image search harness plan](image-search-harness.md) for the direct-embedding probe and reusable local snapshots.
+
 **Input.** Recommended retrieval approach and existing extraction fixtures and text-search evaluation.
 
 - [ ] Build an owner-approved sanitized corpus with development and held-out splits by deck. Label relevant graphic assets and source slides, equivalent duplicates, and similar-looking distractors. Include photos, icons, groups, contextual crops, dense diagrams, screenshot text, and image-only slides. Include English, Spanish, and Simplified Chinese where applicable and queries whose terms are absent from native text.
