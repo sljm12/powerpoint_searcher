@@ -49,6 +49,8 @@ class StoredDeck(Record):
     def deletion_state(self) -> StoredDeck:
         if (self.deleted_at is None) == (self.state in ("deleting", "deleted")):
             raise ValueError("Deletion timestamp and state do not match")
+        if self.search_delete_pending and self.search is None:
+            self.search = SearchStatus(state="deleting", index_revision=0, source_revision=self.source_revision)
         if self.search is not None:
             self.search_index_revision = max(self.search_index_revision, self.search.index_revision)
             if self.search.source_revision == 0 and self.search.state != "not_configured":
@@ -561,12 +563,9 @@ class Store:
             for raw in self.metadata.deck_records(newest_first=True):
                 deck = StoredDeck.model_validate_json(raw)
                 if deck.search_delete_pending and deck.search_due <= time.time():
-                    return (deck.deck_id, None, None,
-                            deck.search or SearchStatus(
-                                state="deleting", index_revision=deck.search.index_revision if deck.search else 0,
-                                source_revision=deck.search.source_revision if deck.search else deck.source_revision,
-                            ),
-                            None, deck.search_attempts)
+                    assert deck.search is not None
+                    return (deck.deck_id, None, deck.search_key, deck.search,
+                            deck.search_retry_key, deck.search_attempts)
                 if (deck.search is not None and deck.search.state in ("queued", "processing")
                         and deck.search_due <= time.time()):
                     return (deck.deck_id, deck.search_payload, deck.search_key, deck.search,

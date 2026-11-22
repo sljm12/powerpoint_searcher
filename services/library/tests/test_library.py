@@ -5,6 +5,7 @@ import hashlib
 import json
 import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID, uuid4
@@ -470,6 +471,34 @@ def test_search_intent_is_durable_and_deletion_queues_a_fence(tmp_path: Path) ->
     )
     assert not restored._deck(accepted.deck_id, allow_deleted=True).search_delete_pending
     restored.close()
+
+
+def test_deletion_before_extraction_acknowledges_search_fence(tmp_path: Path) -> None:
+    async def run() -> None:
+        data = tmp_path / "library"
+        with closing(Store(data, search_configured=True)) as store:
+            accepted = store.upload(put_source(tmp_path), "team.pptx", "delete-before-indexing")
+            deletion = store.delete(accepted.deck_id)
+
+        def search_remote(request: httpx.Request) -> httpx.Response:
+            assert request.method == "DELETE"
+            assert request.url.path == f"/v1/decks/{accepted.deck_id}"
+            return httpx.Response(200, json={"deleted": True})
+
+        extraction = Extraction("http://extract", EXTRACTION_TOKEN)
+        search = SearchClient("http://search", "test", transport=httpx.MockTransport(search_remote))
+        with closing(Store(data, search_configured=True)) as store:
+            service = Library(store, extraction, search=search)
+            try:
+                assert await service.reconcile_search_one()
+                assert not await service.reconcile_search_one()
+                work = store.due()
+                assert work is not None and work.operation.operation_id == deletion.operation_id
+            finally:
+                await extraction.close()
+                await search.close()
+
+    asyncio.run(run())
 
 
 def test_backfill_uses_stored_manifest_once_without_extraction(tmp_path: Path) -> None:
