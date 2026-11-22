@@ -1,6 +1,6 @@
 # Folder-based image search harness
 
-Status — Proposed design and implementation plan.
+Status — CLI implemented and the pinned SigLIP 2 CPU probe passed on 2026-11-22. The owner-approved Phase 1 evaluation is pending.
 
 Given a folder of PNG and JPEG files and a local embedding endpoint, build a reusable vector snapshot. Given a text query and that snapshot, return the best matching image paths with their ranks and cosine scores. This is the direct-retrieval experiment for Phase 1 of the [image search implementation plan](image-search-implementation.md). It follows the [image search design](image-search.md) and [constitution](../constitution.md). The [preliminary design](../design_doc.md) supplies the caption and OCR comparison baseline.
 
@@ -8,7 +8,7 @@ Given a folder of PNG and JPEG files and a local embedding endpoint, build a reu
 
 Use a Python CLI under `services/search/scripts/`, run through the Search module's `uv` environment. It runs as a foreground experiment against the model endpoint. The harness owns its local snapshots and requires no PowerPoint services, database, or schema changes.
 
-Proposed commands, run from `services/search/` once implemented:
+Run these commands from `services/search/` after following the [Search setup instructions](../../services/search/README.md#search-an-image-folder).
 
 ```powershell
 uv run --locked python scripts/image_search_harness.py index --images .\fixtures\graphics --profile .\siglip.local.json --out .\graphics.vectors.json
@@ -35,17 +35,17 @@ Write a complete snapshot to a temporary file in the destination directory and a
 
 ### 1. Verify the endpoint contract
 
-- [ ] Use Context7 to confirm the selected server's multimodal request and response contracts. Pin the server, model, and tokenizer. Record license, preprocessing, input limits, padding, and dimensions.
-- [ ] Create a sanitized match and a similar distractor. Verify image and text requests against the same endpoint, then exercise text-only support, wrong response model, malformed or wrong-dimension vectors, and timeout.
-- [ ] Record the working profile and the real probe result. If the candidate fails, resolve the profile or server before building the rest of the harness.
+- [x] Use Context7 to confirm the selected server's multimodal request and response contracts. Pin the server, model, and tokenizer. Record license, preprocessing, input limits, padding, and dimensions.
+- [x] Create a sanitized match and a similar distractor. Verify image and text requests against the same endpoint, then exercise text-only support, wrong response model, malformed or wrong-dimension vectors, and timeout.
+- [x] Record the working profile and the real probe result in the [Search evidence](../../services/search/evidence/image-search-harness.md).
 
 ### 2. Build, save, and search a snapshot
 
-- [ ] Implement local endpoint configuration, bounded raster handling, and validated embedding responses.
-- [ ] Implement deterministic folder scanning, checksum deduplication, and atomic snapshot publication.
-- [ ] Implement snapshot loading, profile checks, exact cosine ranking, and ranked JSON results.
-- [ ] Drive both commands as separate processes against a deterministic local endpoint fixture. Confirm that a saved snapshot loads in a new process, search calls the endpoint only for the text query, duplicate bytes are embedded once, ties are stable, mismatched profiles and corrupt snapshots fail, and a failed rebuild preserves the previous file.
-- [ ] Run the two commands with a pinned real endpoint and a known pair. Record the expected and observed rankings and confirm the returned path opens the expected image. Document how to run the harness in the Search README.
+- [x] Implement local endpoint configuration, bounded raster handling, and validated embedding responses.
+- [x] Implement deterministic folder scanning, checksum deduplication, and atomic snapshot publication.
+- [x] Implement snapshot loading, profile checks, exact cosine ranking, and ranked JSON results.
+- [x] Drive both commands as separate processes against a deterministic local endpoint fixture. Confirm that a saved snapshot loads in a new process, search calls the endpoint only for the text query, duplicate bytes are embedded once, ties are stable, mismatched profiles and corrupt snapshots fail, and a failed rebuild preserves the previous file.
+- [x] Run the two commands with a pinned real endpoint and a known pair. Record the expected and observed rankings and confirm the returned path opens the expected image. Document how to run the harness in the Search README.
 
 ### 3. Use the harness in Phase 1 evaluation
 

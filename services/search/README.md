@@ -64,11 +64,37 @@ Schema version 3 associates each vector with a registered profile and enforces i
 
 For the configured Qwen3 Embedding 8B tokenizer, run `uv run --locked python scripts/install_tokenizer.py` and set `SEARCH_EMBEDDING_TOKENIZER_PATH=tokenizer/qwen3-embedding-8b/tokenizer.json`. The installer pins the upstream revision and verifies the SHA-256 digest. Run it with `--verify` to check an existing local artifact without downloading. The provider's token and batching limits still require endpoint verification. [Pinned tokenizer](https://huggingface.co/Qwen/Qwen3-Embedding-8B/blob/4e423935c619ae4df87b646a3ce949610c66241c/tokenizer.json) · [Apache-2.0 license](https://huggingface.co/Qwen/Qwen3-Embedding-8B/blob/main/LICENSE).
 
+## Search an image folder
+
+The foreground harness uses the Search `uv` environment and a joint image and text encoder on loopback. Copy the example profile to `siglip2.local.json` in this directory and place the pinned tokenizer at `tokenizer/siglip2/tokenizer.json`. Search checks its SHA-256 before sending the query. Set `IMAGE_SEARCH_HARNESS_API_KEY` in the environment if your server requires a bearer token. [Example profile](siglip2.local.example.json) · [Pinned tokenizer](https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/tokenizer.json)
+
+Start the pinned SigLIP 2 endpoint, then run the commands from `services/search/`. [Server setup and probe evidence](evidence/image-search-harness.md)
+
+```powershell
+uv run --locked python scripts/image_search_harness.py index --images tests/fixtures/image-search-probe --profile siglip2.local.json --out probe.vectors.json
+uv run --locked python scripts/image_search_harness.py search --index probe.vectors.json --profile siglip2.local.json --query "blue rocket icon" --top-k 2
+```
+
+Index scans recursively for PNG, JPG, and JPEG files and skips links and junctions. It reports `files`, `vectors`, and `skipped_unsupported` as JSON. Keep the folder stable during indexing and use one writer per output path. Rebuild after changing the folder or the embedding profile. A failed build preserves the previous snapshot. Use the ignored `*.vectors.json` suffix and store snapshots privately because they contain derived vectors and relative filenames. Build a separate snapshot for each evaluation scope.
+
+Search returns a JSON `results` array with `rank`, `path`, cosine `score`, and other byte-identical paths in `aliases`. Resolve these paths against the image folder. Path order breaks cosine ties. The rankings can include weak matches. An error writes a diagnostic to stderr and exits nonzero.
+
+The profile specifies the local API base URL, request and response model, server build and dtype, model and tokenizer revisions, raster and text policies, and expected dimension. The example allows 16 MiB per source file and 16 million decoded pixels. The CLI applies EXIF orientation, composites transparency over white, and resizes to fit within 1024 pixels per side without changing aspect ratio. Images go to `POST /v1/embeddings` as metadata-free inline RGB PNGs. For SigLIP 2, text goes to the same route as 64 padded token IDs. The CLI rejects redirects and caps each response at 1 MiB and each snapshot at 256 MiB. Moving the SigLIP tokenizer or adjusting the request deadline keeps the same fingerprint. Changing the endpoint, model, tokenizer digest, or preprocessing settings requires a rebuild.
+
+### Qwen3-VL-Embedding-2B
+
+Start the pinned Qwen vLLM server on `127.0.0.1:8766`. Its profile uses the tokenizer and chat template from the server's pinned checkpoint. The harness sends the query text or an inline image using vLLM's Qwen embedding messages, so a client tokenizer file is unnecessary. Each model needs its own snapshot. [Qwen vLLM setup](evidence/image-search-harness.md#qwen3-vl-embedding-2b) · [Qwen example profile](qwen3-vl-embedding-2b.local.example.json)
+
+```powershell
+uv run --locked python scripts/image_search_harness.py index --images tests/fixtures/image-search-probe --profile qwen3-vl-embedding-2b.local.example.json --out qwen-probe.vectors.json
+uv run --locked python scripts/image_search_harness.py search --index qwen-probe.vectors.json --profile qwen3-vl-embedding-2b.local.example.json --query "blue rocket icon" --top-k 2
+```
+
 ## Verify
 
 ```powershell
 uv run --locked pytest -q
-uv run --locked mypy src
+uv run --locked mypy src scripts/image_search_harness.py
 uv run --locked ruff check src tests scripts
 ```
 

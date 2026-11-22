@@ -6,3 +6,7 @@
 __pycache__/
 *.pyc
 /tokenizer/qwen3-embedding-8b/tokenizer.json
+/tokenizer/siglip2/
+/siglip2.local.json
+/qwen3-vl-embedding-2b.local.json
+*.vectors.json
