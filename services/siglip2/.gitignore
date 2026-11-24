@@ -1,0 +1,11 @@
+.venv-*/
+.python/
+.uv-cache/
+.cache/
+.mypy_cache/
+.ruff_cache/
+model/
+.model-*/
+profiles/
+*.vectors.json
+__pycache__/

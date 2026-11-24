@@ -68,7 +68,7 @@ For the configured Qwen3 Embedding 8B tokenizer, run `uv run --locked python scr
 
 The foreground harness uses the Search `uv` environment and a joint image and text encoder on loopback. Copy the example profile to `siglip2.local.json` in this directory and place the pinned tokenizer at `tokenizer/siglip2/tokenizer.json`. Search checks its SHA-256 before sending the query. Set `IMAGE_SEARCH_HARNESS_API_KEY` in the environment if your server requires a bearer token. [Example profile](siglip2.local.example.json) · [Pinned tokenizer](https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/tokenizer.json)
 
-Start the pinned SigLIP 2 endpoint, then run the commands from `services/search/`. [Server setup and probe evidence](evidence/image-search-harness.md)
+Start the pinned SigLIP 2 endpoint, then run the commands from `services/search/`. The [isolated SigLIP 2 service](../siglip2/README.md) provides CPU/CUDA install and launch scripts and generates ready-to-use profiles; with that setup, use `--profile ../siglip2/profiles/cpu.json` or `--profile ../siglip2/profiles/cuda.json` instead of copying a tokenizer. [Earlier server setup and probe evidence](evidence/image-search-harness.md)
 
 ```powershell
 uv run --locked python scripts/image_search_harness.py index --images tests/fixtures/image-search-probe --profile siglip2.local.json --out probe.vectors.json
