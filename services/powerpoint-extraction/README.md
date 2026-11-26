@@ -67,6 +67,8 @@ Jobs stored before notes-policy capture default to exclusion when retried. Repro
 
 `EX1_DATA_DIR` must be an empty, dedicated directory. Windows startup protects it with a current-user-only ACL and rejects links. Linux requires owner-only permissions. One service process owns the directory through an exclusive lifetime lock. Run one server worker and one instance per directory.
 
+The `run.sh` helper defaults to port `8501`: run `bash run.sh` from this service directory. Override it with `EX1_PORT=8502 bash run.sh`, or edit the default in the script.
+
 ## API and behavior
 
 All content routes require `Authorization: Bearer $EX1_TOKEN`. The service accepts multipart uploads at `POST /v1/decks/{deck_id}/extractions`, then exposes job status, a validated source and rendition manifest, authenticated asset downloads, retry, and deletion. The complete contract, schemas, errors, and limits are in [API.md](API.md). Public OpenAPI routes are disabled; `create_app(...).openapi()` generates the contract for local checks.

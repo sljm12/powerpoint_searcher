@@ -1,5 +1,10 @@
 .audit/
+.env.pgvector
 .uv-cache/
 *.pyc
 *.bat
 *.ps1
+
+# Local launch scripts contain deployment credentials.
+/services/library/run.sh
+/services/web-gateway/run.sh

@@ -50,7 +50,9 @@ uv run --env-file .env --locked python -m search_service.migrate
 .\scripts\run.ps1
 ```
 
-The launcher reads `services/search/.env` automatically; values already present in the process environment take precedence.
+On Linux or macOS, use `./run.sh` instead of `.\scripts\run.ps1` after the same setup and migration commands.
+
+Both launchers read `services/search/.env` automatically; values already present in the process environment take precedence. They can be invoked from any working directory.
 
 Check the configured embedding endpoint and returned vector dimension before migrating the database:
 
