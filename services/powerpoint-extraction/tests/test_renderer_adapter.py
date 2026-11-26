@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import os
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -70,6 +71,16 @@ def test_actual_confined_conversion(tmp_path: Path):
         MSO_SHAPE.RECTANGLE, Inches(20), Inches(20), Inches(1), Inches(1)
     )
     shape.name = "offslide"
+    layout_number = next(
+        shape for shape in presentation.slides[0].slide_layout.placeholders
+        if shape.element.xpath('./p:nvSpPr/p:nvPr/p:ph[@type="sldNum"]')
+    )
+    number = deepcopy(layout_number.element)
+    number.xpath('./p:nvSpPr/p:cNvPr')[0].set('id', '999')
+    number.xpath('./p:nvSpPr/p:cNvPr')[0].set('name', 'slide-number')
+    for text in number.xpath('.//a:t'):
+        text.text = '1'
+    presentation.slides[0].shapes._spTree.insert_element_before(number, 'p:extLst')
     presentation.save(source)
     renderer = Renderer()
 
@@ -87,6 +98,11 @@ def test_actual_confined_conversion(tmp_path: Path):
     )
     assert offslide.rendition.status == "not_visible"
     assert offslide.rendition.asset_local_id is None
+    slide_number = next(
+        item for item in content.slides[0].occurrences if item.source.source_name == "slide-number"
+    )
+    assert slide_number.source.text == "1"
+    assert slide_number.rendition.status == "rendered"
     assets = {asset.local_id: asset for asset in result.assets}
     pictures = [
         item for slide in content.slides for item in slide.occurrences if item.original_available

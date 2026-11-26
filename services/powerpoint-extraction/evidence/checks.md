@@ -28,3 +28,21 @@ On 2026-11-14, these commands ran from `services/powerpoint-extraction/`:
 | `uv run --locked ruff check src tests` | All checks passed. |
 
 The skipped tests were not run against a live extraction workflow. No upload or extraction job was submitted to the running service.
+
+## Slide-number import regression (2026-11-26)
+
+On the local Linux installation, `TestSlide1.pptx` failed after LibreOffice import because slide-local slide-number placeholders on slides 2 and 3 were absent from the renderer report. The completeness check correctly prevented publication.
+
+The private rendering copy now materializes these placeholders as ordinary text with layout styling and effective geometry. No API or storage schema changed. The source original, source inventory, and completeness checks remain intact. Inherited dynamic fields retain their existing limitation.
+
+From `services/powerpoint-extraction/`:
+
+| Command | Result |
+| --- | --- |
+| `EX1_REAL_RENDERER=1 uv run --locked pytest -q` | 43 passed, 1 platform skip; existing Starlette deprecation warning. |
+| `uv run --locked mypy src` | No issues in 16 source files. |
+| `uv run --locked ruff check src tests` | All checks passed. |
+
+A direct confined `Renderer` run on the supplied deck extracted all three slides. Assertions checked that the two affected numbers retain their text, position, and size, and that the original bytes remain unchanged. The real renderer regression test also covers a generated slide-number placeholder.
+
+The running extraction service was restarted. Full application retry remains unverified: gateway login using `setup.md` returned 401, and using a running service credential requires approval. No successful upload-to-search claim is made by these extraction checks.

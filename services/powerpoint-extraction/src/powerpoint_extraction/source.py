@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import math
 import posixpath
+from copy import deepcopy
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
@@ -553,6 +554,53 @@ def inspect(
 def stamp_copy(source: Path, destination: Path) -> None:
     """Stamp source identity into private copy; never reserialize the uploaded deck."""
     checked_archive(source)
+    slide_numbers: dict[str, dict[int, Any]] = {}
+    for slide in Presentation(str(source)).slides:
+        replacements = {}
+        for shape in slide.placeholders:
+            if shape.placeholder_format.type != PP_PLACEHOLDER.SLIDE_NUMBER:
+                continue
+            node = deepcopy(shape.element)
+            layout = slide.slide_layout.placeholders.get(shape.placeholder_format.idx)
+            if layout is not None:
+                # Preserve layout styling before detaching the special placeholder.
+                for path in ("p:spPr", "p:txBody/a:bodyPr", "p:txBody/a:lstStyle"):
+                    target, base = node.find(path, NS), layout.element.find(path, NS)
+                    if target is not None and base is not None:
+                        merged = deepcopy(base)
+                        merged.attrib.update(target.attrib)
+                        for child in target:
+                            previous = merged.find(child.tag)
+                            if previous is None:
+                                merged.append(deepcopy(child))
+                            else:
+                                merged.replace(previous, deepcopy(child))
+                        target.getparent().replace(target, merged)
+            properties = node.find("p:spPr", NS)
+            transform = properties.find("a:xfrm", NS)
+            if transform is None:
+                transform = etree.Element("{" + NS["a"] + "}xfrm")
+                properties.insert(0, transform)
+            for tag, values in (
+                ("off", {"x": shape.left, "y": shape.top}),
+                ("ext", {"cx": shape.width, "cy": shape.height}),
+            ):
+                child = transform.find("a:" + tag, NS)
+                if child is None:
+                    child = etree.SubElement(transform, "{" + NS["a"] + "}" + tag)
+                for key, value in values.items():
+                    if value is None:
+                        raise ValueError("Slide number geometry cannot be resolved")
+                    child.set(key, str(value))
+            for placeholder in node.findall("./p:nvSpPr/p:nvPr/p:ph", NS):
+                placeholder.getparent().remove(placeholder)
+            for field in node.findall(".//a:fld", NS):
+                if field.get("type") == "slidenum":
+                    field.tag = "{" + NS["a"] + "}r"
+                    field.attrib.clear()
+            replacements[shape.shape_id] = node
+        if replacements:
+            slide_numbers[str(slide.part.partname).lstrip("/")] = replacements
     with ZipFile(source) as archive, ZipFile(destination, "w") as output:
         for item in archive.infolist():
             data = archive.read(item)
@@ -562,6 +610,11 @@ def stamp_copy(source: Path, destination: Path) -> None:
                 root = etree.fromstring(
                     data, etree.XMLParser(resolve_entities=False, no_network=True)
                 )
+                for shape in root.findall("./p:cSld/p:spTree/p:sp", NS):
+                    identity = shape.find("./p:nvSpPr/p:cNvPr", NS)
+                    replacement = slide_numbers.get(item.filename, {}).get(int(identity.get("id")))
+                    if replacement is not None:
+                        shape.getparent().replace(shape, replacement)
                 for node in root.findall(".//p:cNvPr", NS):
                     if node.get("id") != "1":
                         node.set("name", renderer_name("/" + item.filename, int(node.get("id"))))

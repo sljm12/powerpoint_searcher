@@ -28,6 +28,8 @@ Enabled inherited footer, date, and slide-number placeholders appear in the sour
 
 Closure requires field-resolution fixtures and actual exports with matching source values on both renderer versions.
 
+Slide-local slide-number placeholders are supported separately: the private rendering copy converts their cached text to ordinary text and preserves layout styling and effective geometry. This avoids LibreOffice dropping these placeholders during import. The uploaded original is unchanged. This does not resolve inherited dynamic fields or recompute stale cached numbers.
+
 ## EX1-RESOURCE-DISK. Polling caps are not filesystem quotas
 
 Input, image, output-file, and manifest limits bound accepted service results. Renderer work-directory polling and timeout termination are operational controls. They do not provide an exact filesystem quota or eliminate the possibility of overshoot between checks. Use a dedicated filesystem with a quota when a hard disk ceiling is required.

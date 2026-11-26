@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from copy import deepcopy
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -14,6 +15,37 @@ from pydantic import ValidationError
 from powerpoint_extraction.fixtures import generate
 from powerpoint_extraction.proof import Outcome, map_outcomes
 from powerpoint_extraction.source import checked_archive, inspect, stamp_copy
+
+
+def test_slide_number_private_copy_preserves_text_geometry_and_style(tmp_path: Path) -> None:
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+    layout_number = next(
+        shape for shape in slide.slide_layout.placeholders
+        if shape.element.xpath('./p:nvSpPr/p:nvPr/p:ph[@type="sldNum"]')
+    )
+    style = layout_number.element.find('p:txBody/a:lstStyle', layout_number.element.nsmap)
+    etree.SubElement(style, '{http://schemas.openxmlformats.org/drawingml/2006/main}lvl1pPr', algn='ctr')
+    number = deepcopy(layout_number.element)
+    number.xpath('./p:nvSpPr/p:cNvPr')[0].set('id', '99')
+    for text in number.xpath('.//a:t'):
+        text.text = '1'
+    slide.shapes._spTree.insert_element_before(number, 'p:extLst')
+    source = tmp_path / 'number.pptx'
+    presentation.save(source)
+    original = source.read_bytes()
+    before = next(shape for shape in slide.shapes if shape.shape_id == 99)
+    stamped = tmp_path / 'stamped.pptx'
+    stamp_copy(source, stamped)
+    after = next(shape for shape in Presentation(stamped).slides[0].shapes if shape.shape_id == 99)
+    assert source.read_bytes() == original
+    assert not after.is_placeholder
+    assert after.text == '1'
+    assert (after.left, after.top, after.width, after.height) == (
+        before.left, before.top, before.width, before.height,
+    )
+    assert not after.element.xpath('.//a:fld')
+    assert after.element.xpath('./p:txBody/a:lstStyle/a:lvl1pPr/@algn') == ['ctr']
 
 
 def test_enabled_inherited_footer_is_retained_and_fails_until_field_resolution(
