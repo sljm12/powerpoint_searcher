@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+export GATEWAY_LOCAL_MODE='true'
+export GATEWAY_PORT='8081'
+export GATEWAY_ALLOWED_HOSTS='127.0.0.1:8081'
+export GATEWAY_ORIGIN='http://127.0.0.1:8081'
+export LIBRARY_URL='http://127.0.0.1:8500'
+export LIBRARY_TOKEN="${LIBRARY_TOKEN:?Set LIBRARY_TOKEN in your private environment}"
+export TEAM_PASSPHRASE_HASH="${TEAM_PASSPHRASE_HASH:?Set TEAM_PASSPHRASE_HASH in your private environment}"
+export TEAM_PASSPHRASE_SALT="${TEAM_PASSPHRASE_SALT:?Set TEAM_PASSPHRASE_SALT in your private environment}"
+exec uv run python -m gateway

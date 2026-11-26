@@ -20,6 +20,8 @@ Use Node.js 22.6 or later, Python 3.12 or later, `uv`, and LibreOffice Impress w
 
 Start the web gateway in [services/web-gateway](services/web-gateway/README.md), then open the frontend's local Vite URL. Sign in with the configured team passphrase; the browser does not receive the library token. Generate and store service tokens and model credentials in protected local configuration; do not commit them. Speaker notes are indexed by default, and the active policy is shown before upload.
 
+Service launchers have adjacent `run.sh.example` files without deployment credentials. Run an example with Bash, such as `bash services/library/run.sh.example`, after exporting the required secrets from private configuration. Use matching tokens between services. The Search example reads its private `.env` file; the SigLIP 2 example takes `cpu` or `cuda` as its argument. Follow each module's README for dependency installation and configuration, including gateway passphrase hash and salt generation. The Library, extraction, and gateway examples use local ports 8500, 8501, and 8081 respectively; Search reads its port from configuration, and SigLIP 2 defaults to 8765.
+
 ## Local pgvector database
 
 The root Compose service runs PostgreSQL 18 with pgvector 0.8.7 for Search,

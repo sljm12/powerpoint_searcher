@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+export EX1_TOKEN="${EX1_TOKEN:?Set EX1_TOKEN in your private environment}"
+export EX1_PORT="${EX1_PORT:-8501}"
+export EX1_DATA_DIR="$HOME/.local/share/powerpoint-extraction"
+export EX1_BRIDGE=/usr/bin/python3
+export EX1_OFFICE=/usr/bin/soffice
+uv sync --locked
+exec uv run python -m powerpoint_extraction
