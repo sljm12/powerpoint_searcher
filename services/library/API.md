@@ -94,3 +94,24 @@ Accepted processing failures appear in a 200 status response with a safe structu
 Database errors use HTTP 503 with code `storage_unavailable` and a restart instruction. The service does not replay a mutation after a connection loss because PostgreSQL may have committed it before the response was lost. Repeat the request with its original idempotency key after restart, or poll the operation URL returned by the original request. Storage credentials and connection details never appear in HTTP responses.
 
 `LIBRARY_DB_BACKEND` selects `sqlite` or `postgresql` at startup and defaults to `sqlite`. `LIBRARY_POSTGRES_DSN` is required only for PostgreSQL and is not part of the HTTP API. Both backends keep originals, incoming uploads, the root marker, and the owner lock under `LIBRARY_DATA_DIR`. See the [library README](README.md#use-postgresql) for setup and transfer commands.
+
+## Image search
+
+Image search is independently enabled with `LIBRARY_IMAGE_SEARCH_ENABLED=true`. It uses the existing Search service URL and bearer token plus a distinct `LIBRARY_IMAGE_READ_TOKEN` for Search's raster pulls. The read token cannot authorize public routes; the Library bearer cannot authorize internal image reads. The gateway never proxies the `/internal/` route.
+
+| Route | Request | Success |
+| --- | --- | --- |
+| `POST /v1/image-search` | `{query,scope,deck_id?,limit?}`; scope `graphics` or `slide_images`, nonblank query at most 2,000 characters, limit 1–100 | 200 `{profile_id,matches,coverage}` |
+| `POST /v1/decks/{deck_id}/image-search/retry` | Empty body and `Idempotency-Key` | 200 independent image status |
+| `POST /v1/image-search/reindex` | Empty body, `Idempotency-Key`, `X-Search-Admin-Token` | 202 durable image rebuild |
+| `GET /v1/image-search/reindex/{operation_id}` | `X-Search-Admin-Token` | 200 image rebuild status |
+| `PUT /v1/image-search/reindex/{operation_id}/excluded/{deck_id}` | Empty body, `X-Search-Admin-Token` | 200 rebuild with failed image revision excluded |
+| `GET /internal/v1/image-index/decks/{deck_id}/generations/{generation_id}/assets/{asset_id}` | Dedicated read bearer token | 200 bounded, integrity-verified current eligible raster bytes |
+
+Public image matches contain deck, generation, image index revision, asset UUID and SHA-256, one-based slide number, nullable occurrence ID, scope, rendition role, cosine distance, filename, media type, preview/download routes, and warnings containing code/message. Distances are ranking values. Library verifies each candidate against its current ready image revision and exact eligible manifest association before collapsing checksum duplicates. It refills stale pages under one overall deadline and rechecks current generations after refill. Coverage reports current `ready_decks` and `total_decks` independently of slide-text readiness. Model failures never become successful empty image results.
+
+`GET /v1/policy` adds `image_search` policy with readiness, configured model/profile, local processing disclosure and image-only maintenance. `Deck.image_search` is nullable for old records and contains state (`queued`, `processing`, `ready`, `failed`, `deleting`, or `not_configured`), source/image index revisions, generation/profile/job identity, `completed_assets`, `total_assets`, and nullable safe error. Queuing image work happens in the manifest-publication transaction. Backfill queues current manifests once; retry preserves the accepted snapshot. A manifest with no eligible assets reaches ready at zero total. Replacement revokes old-generation hits and reads immediately; failed extraction retains the last published manifest.
+
+Image query errors include 400 invalid input, 409 profile/input conflict, 413 bounds, retryable 503 dependency/maintenance or disabled configuration, and retryable 504 deadline. Internal reads return 401 for a wrong credential, 404 for stale/unknown/ineligible assets, and 410 for deleted decks. Errors retain the existing safe envelope. Indexing failures are exposed through independent deck image status and keyed retry.
+
+Image rebuild uses the text rebuild's operator credential with a separate durable operation and maintenance state. Repeated start keys return the same operation. Current published generations must be ready for the target profile or explicitly excluded at their failed revision. Replacement generations are reconciled independently. Text search remains available. Deletion uses the existing durable Search cleanup and waits until both indexes are cleaned, including after image dispatch is disabled.

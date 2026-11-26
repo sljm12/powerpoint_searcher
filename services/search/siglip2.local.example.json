@@ -1,0 +1,22 @@
+{
+  "api_base_url": "http://127.0.0.1:8765/v1",
+  "model": "google/siglip2-base-patch16-224",
+  "response_model": "google/siglip2-base-patch16-224",
+  "dimensions": 768,
+  "server": "vllm==0.23.0+cpu",
+  "server_dtype": "float32",
+  "model_revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+  "tokenizer_revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+  "tokenizer_file": "tokenizer/siglip2/tokenizer.json",
+  "tokenizer_sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
+  "text_policy": "siglip2-eos-right-pad-64",
+  "image_request": "vllm-image-only-messages",
+  "server_preprocessing": "siglip2-base-224-bilinear",
+  "raster_preprocessing": "exif-rgb-lanczos-png-v1",
+  "normalization": "l2",
+  "max_source_bytes": 16777216,
+  "max_source_pixels": 16000000,
+  "max_image_side": 1024,
+  "background": "#FFFFFF",
+  "timeout_seconds": 30.0
+}

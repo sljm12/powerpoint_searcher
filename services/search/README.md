@@ -94,3 +94,53 @@ The workflow creates synthetic index jobs and deletes their deck IDs after the c
 ## Limits
 
 This milestone indexes visible native slide text and included notes. It does not index OCR text, captions, image content, or object geometry. The `simple` dictionary supports token matching without English stemming, not substring matching or guaranteed segmentation for every script. Retrieval quality and proposed latency limits remain unmeasured until the owner chooses languages and the local model is evaluated.
+
+## Evaluate image retrieval
+
+The proposed [synthetic starter set](tests/fixtures/image-evaluation/README.md) and evaluator support Phase 1 of the [image search plan](../../docs/plans/image-search-implementation.md). They do not enable production image search or qualify a model. Use the provisioned local model and the same pinned profile for indexing and querying. From this module:
+
+```sh
+uv run --locked python scripts/image_search_harness.py index \
+  --images tests/fixtures/image-evaluation --profile ../siglip2/profiles/cpu.json \
+  --out /tmp/image-evaluation.vectors.json
+uv run --locked python scripts/evaluate_image_search.py \
+  --suite tests/fixtures/image-evaluation/suite.json --profile ../siglip2/profiles/cpu.json \
+  --index /tmp/image-evaluation.vectors.json --scope graphics --split development
+```
+
+Repeat with `--scope slide_images`. The snapshot may include both scopes and splits; each query ranks only its selected scope and split. Every cohort asset, including distractors, must be indexed. Snapshot aliases must agree on split, scope and equivalence. Queries reuse saved vectors and invoke only text inference. Stdout contains JSON scores and outcomes identified by case ID; query text, endpoint credentials, and image pixels are omitted. Failed inference returns a report with a zero score and nonzero exit status. Invalid inputs produce a safe stderr error and nonzero exit status.
+
+Scores are macro Recall@5 and MRR@10 grouped overall, by scope, language, query type, and scope plus type. Equivalent duplicates count once. Failures and timeouts remain in denominators. Durations include serial text inference and ranking; they exclude snapshot loading and do not establish cold-model latency. No quality threshold is assumed. Use `--split held_out` only after development gates and corpus labels have been approved.
+
+To score another channel (local captions plus OCR, or the slide-text control), use `--rankings results.json` instead of profile, index and scope. Supply exactly one object for **every case in the selected split**, including failures:
+
+```json
+[{"case_id":"development-graphics-circular-en","paths":["development/graphics/circular.png"],"error":null,"seconds":0.1}]
+```
+
+This one-row example illustrates the format; a real rankings file must cover all selected cases. Paths must match suite assets in the case's scope and split. Failed rows have empty `paths`, an error of `inference_failed`, `timeout`, or `unavailable`, and elapsed `seconds`. The comparison adapter scores existing results; it does not provision a caption or OCR pipeline. Keep those comparison models local and send only sanitized inputs.
+
+Verify this tooling with the module's documented `uv` checks, adding `scripts/evaluate_image_search.py` and `scripts/make_image_evaluation_fixture.py` to the mypy command. The tests exercise the CLI, endpoint failures, saved-vector reuse, scoring, fixture regeneration and split validation. [Development baseline and remaining gates](evidence/image-evaluation/README.md).
+
+## Optional production image indexing
+
+The image backend is disabled by default. Run the Search-owned migration before starting upgraded code; migration version 4 is additive to text schema version 3 and preserves text profiles, vectors, jobs and permanent deletion fences. Pillow is now a production dependency because image bytes are decoded at the Search boundary. Model weights remain owned by the independently startable SigLIP service. No cloud image endpoint is accepted.
+
+Configure these environment settings together:
+
+| Setting | Purpose |
+| --- | --- |
+| `SEARCH_IMAGE_PROFILE` | Path to a pinned harness-compatible SigLIP or Qwen profile JSON |
+| `SEARCH_IMAGE_LIBRARY_URL` | Fixed local Library HTTP origin, such as `http://127.0.0.1:8500` |
+| `SEARCH_IMAGE_LIBRARY_TOKEN` | Dedicated read-only secret accepted only by Library's internal image route; distinct from `SEARCH_TOKEN` |
+| `SEARCH_IMAGE_API_KEY` | Optional local model endpoint bearer credential; never returned in policy |
+
+The Library must also enable image search and configure its matching read token. Start Library and the local model endpoint independently. Search's one image worker pulls generation-scoped raster bytes through the Library API, checks exact media type, length and SHA-256, decodes under profile byte/pixel limits, removes metadata and composites transparency using the pinned background. It sends only bounded inline raster pixels to the local encoder. A separate text worker and async model clients allow text requests while image jobs await inference. One Search process owns these workers; multi-process worker leasing is outside this release.
+
+Uploads, backfill and retry use durable Library intents and Search jobs. Queries independently rank graphics and complete slide images. Job completion counts unique checksums, not occurrence associations. Failed asset/model processing stays failed until a safe keyed retry; interruption resumes verified vectors without duplication. Replacing a manifest requests a new monotonic image revision. Query outage is explicit and does not downgrade to empty success.
+
+Use the [API contract](API.md#image-indexing-and-retrieval) for private routes, progress, continuation, rebuild and errors. Model compatibility has been probed; representative image relevance, 2,000-slide capacity, GPU scheduling and acceptance gates remain release requirements. The feature must not be advertised as model-qualified before those measurements and owner acceptance exist.
+
+For verification against local PostgreSQL, set `SEARCH_REINDEX_VALIDATION_DSN` to an authorized database with pgvector, then run `uv run --locked pytest tests/test_images.py tests/test_reindex.py`. These checks create a random schema inside a forced-rollback transaction and leave the active Search schema and library binding untouched. They cover populated migration, independent text/image revisions, duplicate vectors, checksum associations, dimension constraints, replay/conflict, restart/retry, zero-image completion, stale publication, profile activation and deletion of UUIDs with no previous text index.
+
+Backup the Search database with its image profiles, image jobs, associations and vectors as part of the coordinated Library/Extraction backup. Restore does not waive newer Library deletion fences: replay them before queries resume. Disable Library image query/dispatch to roll back feature enablement, retaining upgraded Search deletion cleanup. Purge image derivatives before rolling Search code back to a version that cannot clean them up. Do not remove the shared deck fences.

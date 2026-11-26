@@ -1,0 +1,719 @@
+{
+  "purpose": "Synthetic CPU tooling baseline; not model qualification or a performance acceptance result",
+  "platform": "Linux x86_64",
+  "runs": [
+    {
+      "file": "development-graphics-1.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:graphics": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:graphics:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:graphics:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8572115052499688,
+      "query_seconds_min": 0.8360011380000287,
+      "query_seconds_max": 0.928149102000134
+    },
+    {
+      "file": "development-graphics-2.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:graphics": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:graphics:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:graphics:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.9344204202499972,
+      "query_seconds_min": 0.893259210999986,
+      "query_seconds_max": 0.9890463970000383
+    },
+    {
+      "file": "development-graphics-3.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:graphics": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:graphics:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:graphics:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8499914765834168,
+      "query_seconds_min": 0.8245541569999659,
+      "query_seconds_max": 0.9421496300001309
+    },
+    {
+      "file": "development-graphics-4.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:graphics": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:graphics:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:graphics:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.9273283134999323,
+      "query_seconds_min": 0.8237017329997798,
+      "query_seconds_max": 1.0242232430000513
+    },
+    {
+      "file": "development-graphics-5.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:graphics": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:graphics:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:graphics:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8679442752498971,
+      "query_seconds_min": 0.8236970749999273,
+      "query_seconds_max": 0.9840549339996869
+    },
+    {
+      "file": "development-slide_images-1.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:slide_images": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:slide_images:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:slide_images:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8581550384166879,
+      "query_seconds_min": 0.831763466999746,
+      "query_seconds_max": 0.9386700270001711
+    },
+    {
+      "file": "development-slide_images-2.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:slide_images": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:slide_images:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:slide_images:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 1.0014255883332528,
+      "query_seconds_min": 0.847723577999659,
+      "query_seconds_max": 1.643043218999992
+    },
+    {
+      "file": "development-slide_images-3.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:slide_images": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:slide_images:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:slide_images:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8481502324166664,
+      "query_seconds_min": 0.8237349219998578,
+      "query_seconds_max": 0.9455671840000832
+    },
+    {
+      "file": "development-slide_images-4.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:slide_images": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:slide_images:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:slide_images:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.9370682341666452,
+      "query_seconds_min": 0.881984337999711,
+      "query_seconds_max": 0.9960029640001267
+    },
+    {
+      "file": "development-slide_images-5.json",
+      "metrics": {
+        "all": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "scope:slide_images": {
+          "queries": 12,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:en": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "scope_type:slide_images:diagram": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 1.0
+        },
+        "language:es": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "language:zh": {
+          "queries": 4,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.875
+        },
+        "type:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        },
+        "scope_type:slide_images:chart": {
+          "queries": 6,
+          "failures": 0,
+          "timeouts": 0,
+          "recall_at_5": 1.0,
+          "mrr_at_10": 0.75
+        }
+      },
+      "query_seconds_mean": 0.8677799860000732,
+      "query_seconds_min": 0.8354490289998466,
+      "query_seconds_max": 1.0132480910001505
+    }
+  ],
+  "suite_sha256": "ba40f03a9ef0aaea3d2c0300fbf84d72802b55137ef6d187d4a80911823ee8c9",
+  "snapshot_sha256": "dacb4a616932fee6f4592167b7d2e5fa0c19a6c256ca74d00c92e2b157d7a9e6",
+  "server_peak_rss_kib": {}
+}

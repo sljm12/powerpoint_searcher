@@ -32,6 +32,7 @@ from .metadata import StorageUnavailable
 from .service import Library
 from .search import SearchClient, SearchError
 from .store import Store
+from .images import ImageQuery, ImageResult, ImageStatus, eligible_assets
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,8 @@ class Settings:
     search_token: str | None = None
     search_backfill: bool = False
     search_admin_token: str | None = None
+    image_search_enabled: bool = False
+    image_read_token: str | None = None
 
     def __post_init__(self) -> None:
         if any(len(token.encode()) < 32 or not token.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in token)
@@ -85,6 +88,14 @@ class Settings:
             or self.search_admin_token in (self.token, self.extraction_token, self.search_token)
         ):
             raise ValueError("LIBRARY_SEARCH_ADMIN_TOKEN requires a separate printable ASCII token of at least 32 bytes")
+        if self.image_search_enabled and (not self.search_url or not self.image_read_token):
+            raise ValueError("Image search requires Search configuration and LIBRARY_IMAGE_READ_TOKEN")
+        if self.image_read_token is not None and (
+            len(self.image_read_token) < 32 or not self.image_read_token.isascii()
+            or any(not 33 <= ord(char) <= 126 for char in self.image_read_token)
+            or self.image_read_token in (self.token, self.extraction_token, self.search_token, self.search_admin_token)
+        ):
+            raise ValueError("LIBRARY_IMAGE_READ_TOKEN requires a distinct printable ASCII token of at least 32 bytes")
         if self.search_url:
             parsed_search = urlsplit(self.search_url)
             if (parsed_search.scheme not in ("http", "https") or not parsed_search.hostname
@@ -114,6 +125,9 @@ class Settings:
         search_backfill = os.environ.get("LIBRARY_SEARCH_BACKFILL", "false").strip().lower()
         if search_backfill not in ("true", "false"):
             raise ValueError("LIBRARY_SEARCH_BACKFILL must be true or false")
+        image_enabled = os.environ.get("LIBRARY_IMAGE_SEARCH_ENABLED", "false").strip().lower()
+        if image_enabled not in ("true", "false"):
+            raise ValueError("LIBRARY_IMAGE_SEARCH_ENABLED must be true or false")
         return cls(data_dir=Path(root), token=os.environ.get("LIBRARY_TOKEN", ""),
                    extraction_url=os.environ.get("EXTRACTION_URL", "http://127.0.0.1:8001"),
                    extraction_token=os.environ.get("EX1_TOKEN", ""),
@@ -124,7 +138,9 @@ class Settings:
                    search_url=os.environ.get("LIBRARY_SEARCH_URL") or None,
                    search_token=os.environ.get("LIBRARY_SEARCH_TOKEN") or None,
                    search_backfill=search_backfill == "true",
-                   search_admin_token=os.environ.get("LIBRARY_SEARCH_ADMIN_TOKEN") or None)
+                   search_admin_token=os.environ.get("LIBRARY_SEARCH_ADMIN_TOKEN") or None,
+                   image_search_enabled=image_enabled == "true",
+                   image_read_token=os.environ.get("LIBRARY_IMAGE_READ_TOKEN") or None)
 
 
 def private_directory(root: Path) -> None:
@@ -176,7 +192,9 @@ class Boundary:
             await send(message)
 
         headers = dict(scope["headers"])
-        if scope["path"] != "/health" and not hmac.compare_digest(headers.get(b"authorization", b""), b"Bearer " + self.settings.token.encode()):
+        internal_image = bool(re.fullmatch(r"/internal/v1/image-index/decks/[0-9a-fA-F-]+/generations/[0-9a-fA-F-]+/assets/[0-9a-fA-F-]+", scope["path"]))
+        expected_token = self.settings.image_read_token if internal_image else self.settings.token
+        if scope["path"] != "/health" and (not expected_token or not hmac.compare_digest(headers.get(b"authorization", b""), b"Bearer " + expected_token.encode())):
             await error_response(ServiceError(401, "unauthorized", "A valid library bearer token is required."), request_id)(scope, receive, protected_send)
             return
         length = headers.get(b"content-length")
@@ -240,7 +258,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         task: asyncio.Task[None] | None = None
         try:
             store = Store(settings.data_dir, settings.database_backend, settings.postgres_dsn,
-                          settings.include_notes, settings.search_url is not None)
+                          settings.include_notes, settings.search_url is not None, settings.image_search_enabled)
             extraction = Extraction(settings.extraction_url, settings.extraction_token,
                                     settings.request_timeout, settings.manifest_limit,
                                     settings.asset_limit, transport)
@@ -321,7 +339,9 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             except SearchError:
                 search_policy = SearchPolicy(state="unavailable",
                     disclosure="Search is temporarily unavailable. Indexing and search requests will retry when it recovers.")
-        return UploadPolicy(include_notes=settings.include_notes, search=search_policy)
+        image_policy = await library.images.policy() if library.images else SearchPolicy(
+            state="not_configured", location="local", disclosure="Image search is disabled. No image pixels are sent to a visual model.")
+        return UploadPolicy(include_notes=settings.include_notes, search=search_policy, image_search=image_policy)
 
     @app.post("/v1/search", response_model=SearchResult)
     async def search(request: Request, query: SearchQuery) -> SearchResult:
@@ -454,6 +474,58 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         library: Library = request.app.state.library
         data, filename, media_type, checksum = await library.asset(deck_id, generation_id, asset_id)
         return attachment(data, filename, media_type, checksum)
+
+    @app.get("/internal/v1/image-index/decks/{deck_id}/generations/{generation_id}/assets/{asset_id}")
+    async def image_index_asset(deck_id: UUID, generation_id: UUID, asset_id: UUID, request: Request) -> Response:
+        library: Library = request.app.state.library
+        manifest = library.store.manifest(deck_id, generation_id)
+        if not any(asset.asset_id == asset_id for asset in eligible_assets(manifest)):
+            raise ServiceError(404, "not_found", "Asset is not eligible for image indexing.")
+        data, filename, media_type, checksum = await library.asset(deck_id, generation_id, asset_id)
+        return attachment(data, filename, media_type, checksum)
+
+    @app.post("/v1/image-search", response_model=ImageResult)
+    async def image_search(request: Request, query: ImageQuery) -> ImageResult:
+        library: Library = request.app.state.library
+        if library.images is None:
+            raise ServiceError(503, "image_not_configured", "Image search is disabled.")
+        return await library.images.query(query)
+
+    @app.post("/v1/decks/{deck_id}/image-search/retry", response_model=ImageStatus)
+    async def retry_image(deck_id: UUID, request: Request) -> ImageStatus:
+        library: Library = request.app.state.library
+        if library.images is None:
+            raise ServiceError(503, "image_not_configured", "Image search is disabled.")
+        if await request.body():
+            raise ServiceError(400, "malformed_request", "Retry requires an empty body.")
+        status = library.store.retry_image(deck_id, request_key(request))
+        library.wake.set()
+        return status
+
+    @app.post("/v1/image-search/reindex", response_model=SearchReindex, status_code=202)
+    async def start_image_reindex(request: Request) -> SearchReindex:
+        library = require_search_admin(request)
+        if library.images is None:
+            raise ServiceError(503, "image_not_configured", "Image search is disabled.")
+        if await request.body():
+            raise ServiceError(400, "malformed_request", "Rebuild requires an empty body.")
+        policy = await library.images.policy()
+        if not policy.profile_id:
+            raise ServiceError(503, "image_unavailable", "Configure a local image profile first.")
+        operation = library.store.start_image_reindex(request_key(request), policy.profile_id)
+        library.wake.set()
+        return operation
+
+    @app.get("/v1/image-search/reindex/{operation_id}", response_model=SearchReindex)
+    async def image_reindex_status(operation_id: UUID, request: Request) -> SearchReindex:
+        return require_search_admin(request).store.image_reindex(operation_id)
+
+    @app.put("/v1/image-search/reindex/{operation_id}/excluded/{deck_id}", response_model=SearchReindex)
+    async def exclude_image_reindex(operation_id: UUID, deck_id: UUID, request: Request) -> SearchReindex:
+        library = require_search_admin(request)
+        if await request.body():
+            raise ServiceError(400, "malformed_request", "Exclusion requires an empty body.")
+        return library.store.exclude_image_reindex_deck(operation_id, deck_id)
 
     @app.delete("/v1/decks/{deck_id}", response_model=Accepted, status_code=202)
     async def delete(deck_id: UUID, request: Request) -> Accepted:

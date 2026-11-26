@@ -17,13 +17,14 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "The request failed. Try again.";
 }
 
-export function openGallery({ client, deck, opener, libraryPage, onClose, initialSlide }: {
+export function openGallery({ client, deck, opener, libraryPage, onClose, initialSlide, initialOccurrence }: {
   client: Pick<LibraryClient, "manifest" | "image" | "download">;
   deck: Deck;
   opener: HTMLButtonElement;
   libraryPage: HTMLElement;
   onClose: () => void;
   initialSlide?: number;
+  initialOccurrence?: string;
 }): Gallery {
   const scrollY = window.scrollY;
   const gallery = el("main", "gallery");
@@ -114,6 +115,8 @@ export function openGallery({ client, deck, opener, libraryPage, onClose, initia
 
   function renderOccurrence(manifest: Manifest, occurrence: Occurrence): HTMLElement {
     const card = el("article", "graphic-row");
+    card.dataset.occurrenceId = occurrence.source.id;
+    card.tabIndex = -1;
     const heading = el("div", "graphic-heading");
     heading.append(el("h3", "graphic-name", occurrence.source.source_name || occurrence.source.kind));
     heading.append(el("span", "graphic-kind", occurrence.source.kind.replaceAll("_", " ")));
@@ -190,6 +193,15 @@ export function openGallery({ client, deck, opener, libraryPage, onClose, initia
     dialog.replaceChildren(heading, source, feedback, content);
     dialog.showModal();
     dialog.scrollTop = 0;
+    if (initialOccurrence !== undefined && slide.source.number === initialSlide) {
+      const matched = Array.from(components.querySelectorAll<HTMLElement>(".graphic-row"))
+        .find((card) => card.dataset.occurrenceId === initialOccurrence);
+      if (matched) {
+        matched.classList.add("matched-graphic");
+        matched.setAttribute("aria-label", "Matched graphic");
+        matched.focus();
+      } else feedback.textContent = "The matched graphic is no longer available. Refresh search results.";
+    }
     document.body.classList.add("slide-dialog-open");
   }
 

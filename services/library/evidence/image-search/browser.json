@@ -1,0 +1,16 @@
+{
+  "authenticated_browser": true,
+  "graphics": {
+    "count": 4,
+    "first": "SLIDE 1 · Rendered graphic",
+    "coverage": "2 of 2 decks are ready for image search. Showing up to 20 images. Results are ranked visual matches, not confidence scores."
+  },
+  "slide_images": {
+    "count": 2,
+    "first": "SLIDE 1 · Slide image"
+  },
+  "authenticated_preview": true,
+  "exact_occurrence_focus": true,
+  "escape_close": true,
+  "focus_return": true
+}

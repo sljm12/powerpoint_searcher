@@ -9,7 +9,7 @@
     <section id="library" hidden>
       <p id="notes-policy"></p><button id="refresh" type="button">Refresh</button>
       <button id="sign-out" type="button">Sign out</button>
-      <form id="search-form"><label for="search-query">Query</label><input id="search-query" type="search"><button id="search-submit" type="submit">Search slides</button></form>
+      <form id="search-form"><label for="search-scope">Search in</label><select id="search-scope"><option value="slide_text">Slide text</option><option value="graphics">Graphics</option><option value="slide_images">Slide images</option></select><label for="search-deck">Deck</label><select id="search-deck"><option value="">All decks</option></select><label id="search-query-label" for="search-query">Query</label><input id="search-query" type="search"><button id="search-submit" type="submit">Search slides</button></form>
       <p id="search-disclosure"></p><p id="search-status" role="status"></p><div id="search-results"></div>
       <form id="upload-form"><input id="deck-file" type="file"><span id="file-name"></span></form>
       <section id="cleanup" hidden><div id="deletion-list"></div></section><div id="decks"></div>
@@ -21,6 +21,25 @@
     const generationId = "22222222-2222-4222-8222-222222222222";
     const assetId = "33333333-3333-4333-8333-333333333333";
     const checksum = "a".repeat(64);
+    const graphicId = "44444444-4444-4444-8444-444444444444";
+    const occurrenceId = "slide-1-shape-1";
+    let imageState = "processing";
+    let resolveLateImage;
+    const downloads = [];
+    HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
+    const revokedUrls = [];
+    const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => { revokedUrls.push(url); revokeObjectURL(url); };
+    const deckRecord = () => ({ deck_id: deckId, filename: "Quarterly plan.pptx",
+      source_sha256: checksum, byte_length: 4, source_revision: 1, state: "extracted", operation_id: generationId,
+      generation_id: generationId, completed_slides: 1, total_slides: 1, stage: "complete", error: null,
+      warnings: [], status_url: `/v1/decks/${deckId}`, manifest_url: `/v1/decks/${deckId}/manifest`,
+      original_url: `/v1/decks/${deckId}/original`, search: { state: "ready", index_revision: 1,
+        generation_id: generationId, profile_id: "fixture-profile", job_id: generationId,
+        completed_segments: 1, total_segments: 1, warnings: [], error: null },
+      image_search: { state: imageState, source_revision: 1, index_revision: 1,
+        generation_id: generationId, profile_id: "image-profile", job_id: generationId,
+        completed_assets: 1, total_assets: 2, error: null } });
     const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/S3sAAAAASUVORK5CYII="), (char) => char.charCodeAt(0));
     let sessionRequests = 0;
     let resolveLateSearch;
@@ -38,8 +57,10 @@
       }
       if (url.pathname.endsWith("/v1/policy")) return Response.json({ include_notes: true,
         search: { state: "ready", profile_id: "fixture-profile", model: "local fixture", location: "local",
-          disclosure: "Native slide text, included notes, and queries stay on the local endpoint." } });
-      if (url.pathname.endsWith("/v1/decks") && init.method !== "DELETE") return Response.json([]);
+          disclosure: "Native slide text, included notes, and queries stay on the local endpoint." },
+        image_search: { state: "ready", profile_id: "image-profile", model: "local image fixture", location: "local",
+          maintenance: false, disclosure: "Selected pixels and queries stay on the local image endpoint." } });
+      if (url.pathname.endsWith("/v1/decks") && init.method !== "DELETE") return Response.json([deckRecord()]);
       if (url.pathname.endsWith("/v1/deletions")) return Response.json([]);
       if (url.pathname.endsWith("/v1/search")) {
         const params = JSON.parse(init.body);
@@ -59,23 +80,37 @@
         if (params.query === "slow request") return new Promise((resolve) => { resolveLateSearch = () => resolve(response); });
         return response;
       }
-      if (url.pathname === `/v1/decks/${deckId}`) return Response.json({ deck_id: deckId, filename: "Quarterly plan.pptx",
-        source_sha256: checksum, byte_length: 4, source_revision: 1, state: "extracted", operation_id: generationId,
-        generation_id: generationId, completed_slides: 1, total_slides: 1, stage: "complete", error: null,
-        warnings: [], status_url: `/v1/decks/${deckId}`, manifest_url: `/v1/decks/${deckId}/manifest`,
-        original_url: `/v1/decks/${deckId}/original`, search: { state: "ready", index_revision: 1,
-          generation_id: generationId, profile_id: "fixture-profile", job_id: generationId,
-          completed_segments: 1, total_segments: 1, warnings: [], error: null } });
+      if (url.pathname === `/v1/decks/${deckId}`) return Response.json(deckRecord());
+      if (url.pathname === "/v1/image-search") {
+        const params = JSON.parse(init.body);
+        check(init.headers.get("X-CSRF-Token") === "fixture-csrf" && !init.headers.has("Authorization"), "Image search uses session credentials.");
+        check(params.deck_id === deckId, "Image search preserves the deck filter.");
+        imageState = "ready";
+        const response = Response.json({ profile_id: "image-profile", coverage: { ready_decks: 1, total_decks: 2 }, matches: [{
+          deck_id: deckId, generation_id: generationId, index_revision: 1, asset_id: params.scope === "graphics" ? graphicId : assetId,
+          sha256: checksum, slide_number: 1, occurrence_id: params.scope === "graphics" ? occurrenceId : null,
+          scope: params.scope, role: params.scope === "graphics" ? "contextual_crop" : "slide_preview", distance: 0.3,
+          filename: "Quarterly plan.pptx", media_type: "image/png", warnings: [{ code: "crop", message: "Fixture surrounding content warning." }],
+          preview_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${params.scope === "graphics" ? graphicId : assetId}`,
+          download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${params.scope === "graphics" ? graphicId : assetId}`,
+        }] });
+        if (params.query === "slow image") return new Promise((resolve) => { resolveLateImage = () => resolve(response); });
+        return response;
+      }
       if (url.pathname.endsWith("/manifest")) return Response.json({ schema_version: 1, deck_id: deckId,
         source_revision: 1, generation_id: generationId, source_sha256: checksum, source_filename: "Quarterly plan.pptx",
         canonical_original_reference: `/v1/decks/${deckId}/original`, content: { schema_version: 1,
           extractor_version: "fixture", renderer_version: "fixture", config_fingerprint: checksum,
           slides: [{ source: { number: 1, source_slide_id: 1, hidden: false, width: 100, height: 50 },
             notes: null, preview: { asset_local_id: "slide-1", status: "rendered", method: "slide_render", warnings: [] },
-            occurrences: [] }] }, assets: [{ asset_id: assetId, local_id: "slide-1", media_type: "image/png",
+            occurrences: [{ source: { id: occurrenceId, slide: 1, source_name: "Matched diagram", kind: "shape", text: "", alt_text: "" },
+              original_available: false, original_asset_local_id: null,
+              rendition: { asset_local_id: "graphic-1", status: "rendered", method: "slide_crop", warnings: [] } }] }] }, assets: [{ asset_id: assetId, local_id: "slide-1", media_type: "image/png",
           role: "slide_preview", pixel_size: [100, 50], byte_length: png.length, sha256: checksum,
-          download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${assetId}` }], warnings: [] });
-      if (url.pathname.endsWith(`/assets/${assetId}`)) return new Response(png, { headers: { "content-type": "image/png" } });
+          download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${assetId}` },
+          { asset_id: graphicId, local_id: "graphic-1", media_type: "image/png", role: "contextual_crop", pixel_size: [100, 50], byte_length: png.length,
+            sha256: checksum, download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${graphicId}` }], warnings: [] });
+      if (url.pathname.endsWith(`/assets/${assetId}`) || url.pathname.endsWith(`/assets/${graphicId}`)) return new Response(png, { headers: { "content-type": "image/png" } });
       throw new Error(`Unexpected fixture request: ${url.pathname}`);
     };
     const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -106,6 +141,48 @@
       document.querySelector(".gallery .button").click();
       await tick();
       check(!document.querySelector("#library").hidden, "Closing the gallery restores the library page.");
+      check(document.querySelector("#decks").textContent.includes("Image indexing 1 of 2 assets"), "Image indexing progress is independent of text readiness.");
+      const scope = document.querySelector("#search-scope");
+      scope.value = "graphics";
+      scope.dispatchEvent(new Event("change"));
+      check(!document.querySelector(".search-snippet"), "Changing scope clears text results.");
+      check(document.querySelector("#search-disclosure").textContent.includes("selected pixels") || document.querySelector("#search-disclosure").textContent.includes("Selected pixels"), "Image processing disclosure replaces text disclosure.");
+      document.querySelector("#search-deck").value = deckId;
+      document.querySelector("#search-deck").dispatchEvent(new Event("change"));
+      document.querySelector("#search-query").value = "circular process";
+      document.querySelector("#search-form").requestSubmit();
+      await tick();
+      check(document.querySelector(".image-search-match img"), "Matched graphics load through authenticated preview requests.");
+      check(document.querySelector(".image-search-match").textContent.includes("surrounding objects"), "Contextual crops carry a visible warning.");
+      check(document.querySelector("#search-status").textContent.includes("1 of 2 decks"), "Backfill coverage is visible.");
+      [...document.querySelectorAll(".image-search-match button")].find((button) => button.textContent === "Download matched image").click();
+      await tick();
+      check(downloads.some((name) => name.endsWith("contextual_crop.png")), "Matched asset downloads keep the rendition type.");
+      document.querySelector(".image-search-match button").click();
+      await tick();
+      check(document.querySelector("dialog").open && document.activeElement?.dataset.occurrenceId === occurrenceId, "Opening a graphic focuses its exact source occurrence.");
+      document.querySelector("dialog").close();
+      document.querySelector(".gallery .button").click();
+      await tick();
+      check(document.activeElement?.textContent === "Open graphic on slide 1", "Gallery close restores focus to the image result.");
+      const revokedBefore = revokedUrls.length;
+      document.querySelector("#search-query").value = "slow image";
+      document.querySelector("#search-form").requestSubmit();
+      await tick();
+      check(revokedUrls.length > revokedBefore, "Starting another query releases old matched previews.");
+      scope.value = "slide_images";
+      scope.dispatchEvent(new Event("change"));
+      resolveLateImage();
+      await tick();
+      check(!document.querySelector(".image-search-match"), "A late graphic response cannot repopulate a different scope.");
+      document.querySelector("#search-query").value = "complete slide";
+      document.querySelector("#search-form").requestSubmit();
+      await tick();
+      check(document.querySelector(".image-search-match .eyebrow").textContent.includes("Slide image"), "Slide images use their own query scope.");
+      scope.value = "slide_text";
+      scope.dispatchEvent(new Event("change"));
+      document.querySelector("#search-deck").value = "";
+      document.querySelector("#search-deck").dispatchEvent(new Event("change"));
       document.querySelector("#search-query").value = "slow request";
       document.querySelector("#search-form").requestSubmit();
       await tick();
@@ -115,7 +192,7 @@
       resolveLateSearch();
       await tick();
       check(!document.querySelector(".search-match"), "A late search response cannot repopulate results after sign-out.");
-      document.querySelector("#fixture-result").textContent = "PASS: session retry, disclosure, safe snippet, preview, more matches, exact-slide gallery, stale request";
+      document.querySelector("#fixture-result").textContent = "PASS: session retry, disclosure, safe snippet, preview, more matches, exact-slide gallery, image scopes, crop warning, matched download, occurrence focus, coverage, stale response and preview cleanup";
     } catch (error) {
       document.querySelector("#fixture-result").textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
       throw error;

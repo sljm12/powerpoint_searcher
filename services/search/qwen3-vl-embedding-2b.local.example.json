@@ -1,0 +1,21 @@
+{
+  "api_base_url": "http://127.0.0.1:8766/v1",
+  "model": "Qwen/Qwen3-VL-Embedding-2B",
+  "response_model": "Qwen/Qwen3-VL-Embedding-2B",
+  "dimensions": 2048,
+  "server": "vllm==0.23.0+cpu",
+  "server_dtype": "bfloat16",
+  "server_max_model_len": 2048,
+  "model_revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda",
+  "tokenizer_revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda",
+  "text_policy": "qwen3-vl-default-instruction",
+  "image_request": "vllm-qwen3-vl-messages",
+  "server_preprocessing": "qwen3-vl-pinned-image-processor",
+  "raster_preprocessing": "exif-rgb-lanczos-png-v1",
+  "normalization": "l2",
+  "max_source_bytes": 16777216,
+  "max_source_pixels": 16000000,
+  "max_image_side": 1024,
+  "background": "#FFFFFF",
+  "timeout_seconds": 90.0
+}

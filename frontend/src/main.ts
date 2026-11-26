@@ -1,4 +1,4 @@
-import { LibraryClient, type Deck, type DeckState, type SearchGroup, type SearchMatch, type SearchPolicy } from "./client";
+import { LibraryClient, type Deck, type DeckState, type SearchGroup, type SearchMatch, type SearchPolicy, type ImageMatch, type ImageScope } from "./client";
 import { openGallery, type Gallery } from "./gallery";
 import "./style.css";
 
@@ -24,6 +24,9 @@ const deletionList = requiredElement<HTMLElement>("#deletion-list");
 const refreshButton = requiredElement<HTMLButtonElement>("#refresh");
 const searchForm = requiredElement<HTMLFormElement>("#search-form");
 const searchInput = requiredElement<HTMLInputElement>("#search-query");
+const searchScope = requiredElement<HTMLSelectElement>("#search-scope");
+const searchDeck = requiredElement<HTMLSelectElement>("#search-deck");
+const searchQueryLabel = requiredElement<HTMLLabelElement>("#search-query-label");
 const searchButton = requiredElement<HTMLButtonElement>("#search-submit");
 const searchDisclosure = requiredElement<HTMLElement>("#search-disclosure");
 const searchStatus = requiredElement<HTMLElement>("#search-status");
@@ -33,6 +36,8 @@ let client: LibraryClient | null = null;
 let refreshTimer: number | undefined;
 let gallery: Gallery | null = null;
 let searchPolicy: SearchPolicy | null = null;
+let imageSearchPolicy: SearchPolicy | null = null;
+const resultVersions = new Map<string, { generation: string; revision: number; image: boolean }>();
 let searchController: AbortController | null = null;
 let searchSequence = 0;
 let searchOffset: number | null = null;
@@ -68,15 +73,38 @@ function showNotesPolicy(includeNotes: boolean): void {
     : "Speaker notes are excluded from extracted content. The original deck keeps its notes.";
 }
 
-function showSearchPolicy(policy: SearchPolicy): void {
-  if (policy.maintenance || (searchPolicy !== null && searchPolicy.profile_id !== policy.profile_id)) resetSearch();
+function selectedScope(): "slide_text" | ImageScope {
+  return searchScope.value === "graphics" || searchScope.value === "slide_images" ? searchScope.value : "slide_text";
+}
+
+function activeSearchPolicy(): SearchPolicy | null {
+  return selectedScope() === "slide_text" ? searchPolicy : imageSearchPolicy;
+}
+
+function showSearchPolicy(policy: SearchPolicy, images: SearchPolicy): void {
+  const previous = activeSearchPolicy();
   searchPolicy = policy;
-  searchDisclosure.textContent = policy.disclosure;
-  searchButton.disabled = policy.state !== "ready" || policy.maintenance;
-  if (policy.maintenance) searchStatus.textContent = "Search is paused for profile maintenance. Refresh for current availability.";
-  else if (policy.state !== "ready") searchStatus.textContent = policy.state === "unavailable"
+  imageSearchPolicy = images;
+  const current = activeSearchPolicy();
+  if (current?.maintenance || (previous !== null && previous.profile_id !== current?.profile_id)) resetSearch();
+  for (const option of Array.from(searchScope.options)) {
+    if (option.value !== "slide_text") option.disabled = images.state === "not_configured";
+  }
+  updateSearchMode();
+}
+
+function updateSearchMode(): void {
+  const policy = activeSearchPolicy();
+  const scope = selectedScope();
+  searchQueryLabel.textContent = scope === "slide_text" ? "Search slide text and included speaker notes"
+    : scope === "graphics" ? "Describe a graphic" : "Describe a slide image";
+  searchButton.textContent = scope === "graphics" ? "Search graphics" : "Search slides";
+  searchDisclosure.textContent = policy?.disclosure ?? "Search is not configured.";
+  searchButton.disabled = policy?.state !== "ready" || policy.maintenance;
+  if (policy?.maintenance) searchStatus.textContent = `${scope === "slide_text" ? "Slide-text" : "Image"} search is paused for profile maintenance. Refresh for current availability.`;
+  else if (policy?.state !== "ready") searchStatus.textContent = policy?.state === "unavailable"
     ? "Search is temporarily unavailable. Your library remains available."
-    : "Text search is not configured.";
+    : scope === "slide_text" ? "Text search is not configured." : "Image search is not configured.";
   else if (!searchResults.hasChildNodes()) searchStatus.textContent = "";
 }
 
@@ -100,6 +128,22 @@ async function renderDecks(force = false): Promise<void> {
   if (connected === null) return;
   const [decks, deletions] = await Promise.all([connected.decks(), connected.deletions()]);
   if (connected !== client) return;
+  for (const [deckId, version] of resultVersions) {
+    const current = decks.find((deck) => deck.deck_id === deckId);
+    const indexing = version.image ? current?.image_search : current?.search;
+    if (!current || current.generation_id !== version.generation || indexing?.index_revision !== version.revision || indexing.state !== "ready") {
+      resetSearch();
+      searchStatus.textContent = "The library changed. Search again for current results.";
+      break;
+    }
+  }
+  const deckSelection = searchDeck.value;
+  const desiredDecks = decks.filter((deck) => deck.generation_id !== null && deck.state !== "deleting" && deck.state !== "deleted");
+  if (Array.from(searchDeck.options).slice(1).map((option) => `${option.value}:${option.textContent}`).join("|") !== desiredDecks.map((deck) => `${deck.deck_id}:${deck.filename}`).join("|")) {
+    searchDeck.replaceChildren(new Option("All decks", ""), ...desiredDecks.map((deck) => new Option(deck.filename, deck.deck_id)));
+    if (desiredDecks.some((deck) => deck.deck_id === deckSelection)) searchDeck.value = deckSelection;
+    else if (deckSelection) resetSearch();
+  }
   const pendingDeletions = deletions.filter((deletion) => deletion.state === "deleting");
   cleanup.hidden = pendingDeletions.length === 0;
   deletionList.replaceChildren(...pendingDeletions.map((deletion) => {
@@ -120,6 +164,8 @@ async function renderDecks(force = false): Promise<void> {
     article.dataset.generationId = deck.generation_id ?? "";
     article.dataset.searchState = deck.search?.state ?? "";
     article.dataset.searchProgress = `${deck.search?.completed_segments ?? 0}/${deck.search?.total_segments ?? 0}`;
+    article.dataset.imageState = deck.image_search?.state ?? "";
+    article.dataset.imageProgress = `${deck.image_search?.index_revision ?? 0}:${deck.image_search?.completed_assets ?? 0}/${deck.image_search?.total_assets ?? 0}`;
     const top = el("div", "deck-top");
     const title = el("div", "deck-title");
     title.append(el("h3", "", deck.filename));
@@ -135,6 +181,18 @@ async function renderDecks(force = false): Promise<void> {
       article.append(el("p", "error-copy", deck.search.error?.message ?? "Search indexing failed. Reprocess this deck to retry."));
       if (deck.search.error?.retryable) article.append(actionButton("Retry search indexing", async () => {
         await client?.retrySearch(deck.deck_id);
+        await renderDecks(true);
+      }, "button button-accent"));
+    }
+
+    if (deck.image_search?.state === "queued" || deck.image_search?.state === "processing") {
+      article.append(el("p", "search-index-status", `Image indexing ${deck.image_search.completed_assets} of ${deck.image_search.total_assets} assets.`));
+    } else if (deck.image_search?.state === "ready") {
+      article.append(el("p", "search-index-status", `Image search ready · ${deck.image_search.total_assets} assets.`));
+    } else if (deck.image_search?.state === "failed") {
+      article.append(el("p", "error-copy", deck.image_search.error?.message ?? "Image indexing failed."));
+      if (deck.image_search.error?.retryable) article.append(actionButton("Retry image indexing", async () => {
+        await client?.retryImageSearch(deck.deck_id);
         await renderDecks(true);
       }, "button button-accent"));
     }
@@ -213,7 +271,9 @@ function updateExistingDecks(decks: Deck[]): boolean {
     const card = cards.find((item) => item.dataset.deckId === deck.deck_id);
     if (!card || card.dataset.state !== deck.state || card.dataset.generationId !== (deck.generation_id ?? "") ||
         card.dataset.searchState !== (deck.search?.state ?? "") ||
-        card.dataset.searchProgress !== `${deck.search?.completed_segments ?? 0}/${deck.search?.total_segments ?? 0}`) return false;
+        card.dataset.searchProgress !== `${deck.search?.completed_segments ?? 0}/${deck.search?.total_segments ?? 0}` ||
+        card.dataset.imageState !== (deck.image_search?.state ?? "") ||
+        card.dataset.imageProgress !== `${deck.image_search?.index_revision ?? 0}:${deck.image_search?.completed_assets ?? 0}/${deck.image_search?.total_assets ?? 0}`) return false;
   }
   for (const deck of decks) {
     const card = cards.find((item) => item.dataset.deckId === deck.deck_id);
@@ -233,7 +293,8 @@ function updateExistingDecks(decks: Deck[]): boolean {
 function scheduleRefresh(decks: Deck[], pendingDeletions: number): void {
   window.clearTimeout(refreshTimer);
   if (pendingDeletions > 0 || decks.some((deck) => deck.state === "queued" || deck.state === "processing"
-      || deck.search?.state === "queued" || deck.search?.state === "processing")) {
+      || deck.search?.state === "queued" || deck.search?.state === "processing"
+      || deck.image_search?.state === "queued" || deck.image_search?.state === "processing")) {
     refreshTimer = window.setTimeout(() => void renderDecks().catch(reportError), 1500);
   }
 }
@@ -268,7 +329,7 @@ async function loadSession(): Promise<void> {
     const policy = await connectedClient.uploadPolicy();
     client = connectedClient;
     showNotesPolicy(policy.include_notes);
-    showSearchPolicy(policy.search);
+    showSearchPolicy(policy.search, policy.image_search);
     await renderDecks(true);
     library.hidden = false;
     connectForm.hidden = true;
@@ -298,6 +359,9 @@ function endSession(message: string, kind: "info" | "error" = "info"): void {
   gallery = null;
   searchStatus.textContent = "";
   deckList.replaceChildren();
+  searchDeck.replaceChildren(new Option("All decks", ""));
+  searchPolicy = null;
+  imageSearchPolicy = null;
   library.hidden = true;
   client = null;
   connectForm.hidden = false;
@@ -324,7 +388,7 @@ uploadForm.addEventListener("submit", async (event) => {
   try {
     const policy = await client.uploadPolicy();
     showNotesPolicy(policy.include_notes);
-    showSearchPolicy(policy.search);
+    showSearchPolicy(policy.search, policy.image_search);
     showStatus(`Uploading ${file.name}…`);
     await client.upload(file);
     fileInput.value = "";
@@ -340,7 +404,7 @@ refreshButton.addEventListener("click", () => void (async () => {
   if (client === null) return;
   const policy = await client.uploadPolicy();
   showNotesPolicy(policy.include_notes);
-  showSearchPolicy(policy.search);
+  showSearchPolicy(policy.search, policy.image_search);
   await renderDecks(true);
   showStatus("Library refreshed.");
 })().catch(reportError));
@@ -355,11 +419,13 @@ function resetSearch(): void {
   searchController?.abort();
   searchController = null;
   searchSequence += 1;
+  resultVersions.clear();
   searchOffset = null;
   clearSearchResults();
 }
 
 function renderMatch(group: SearchGroup, match: SearchMatch, sequence: number): HTMLElement {
+  resultVersions.set(group.deck_id, { generation: match.generation_id, revision: match.index_revision, image: false });
   const article = el("article", "search-match card");
   const preview = el("div", "search-preview");
   preview.append(el("p", "preview-message", "Loading slide preview…"));
@@ -452,16 +518,111 @@ function renderSearchGroups(groups: SearchGroup[], query: string, sequence: numb
   }
 }
 
+function renderImageMatch(match: ImageMatch, sequence: number): HTMLElement {
+  resultVersions.set(match.deck_id, { generation: match.generation_id, revision: match.index_revision, image: true });
+  const article = el("article", "search-match image-search-match card");
+  const preview = el("div", "search-preview");
+  preview.append(el("p", "preview-message", "Loading matched image…"));
+  const details = el("div", "search-match-copy");
+  const role = match.role === "original_picture" ? "Original embedded picture" : match.role === "contextual_crop" ? "Slide crop"
+    : match.role === "group_render" ? "Rendered group" : match.role === "slide_preview" ? "Slide image" : "Rendered graphic";
+  details.append(el("h3", "search-deck-title", match.filename), el("p", "eyebrow", `SLIDE ${match.slide_number} · ${role}`));
+  if (match.role === "contextual_crop") details.append(el("p", "warning", "Slide crop. It may include surrounding objects or the slide background. It is not an isolated graphic."));
+  if (match.role === "original_picture") details.append(el("p", "hint", "The original embedded picture can include pixels cropped out on the slide."));
+  for (const warning of match.warnings) details.append(el("p", "warning", warning.message));
+  details.append(actionButton(match.occurrence_id === null ? `Open slide ${match.slide_number}` : `Open graphic on slide ${match.slide_number}`, async (button) => {
+    const connected = client;
+    if (!connected) return;
+    let current: Deck;
+    try {
+      current = await connected.deck(match.deck_id);
+    } catch (error) {
+      if (connected !== client || sequence !== searchSequence) return;
+      resetSearch();
+      searchStatus.textContent = "This image could not be opened. Search again for current results.";
+      throw error;
+    }
+    if (connected !== client || sequence !== searchSequence) return;
+    if (current.generation_id !== match.generation_id || current.image_search?.index_revision !== match.index_revision ||
+        current.image_search.state !== "ready" || current.image_search.profile_id !== imageSearchPolicy?.profile_id) {
+      resetSearch();
+      searchStatus.textContent = "This image result changed. Search again for the current asset.";
+      return;
+    }
+    gallery?.close();
+    gallery = openGallery({ client: connected, deck: current, opener: button, libraryPage,
+      initialSlide: match.slide_number, ...(match.occurrence_id !== null ? { initialOccurrence: match.occurrence_id } : {}),
+      onClose: () => { gallery = null; if (!button.isConnected) refreshButton.focus({ preventScroll: true }); } });
+  }, "button button-quiet"));
+  details.append(actionButton("Download matched image", () => client?.download(match.download_url,
+    `${match.filename}-slide-${match.slide_number}-${match.role}.${match.media_type === "image/jpeg" ? "jpg" : "png"}`), "button button-dark"));
+  details.append(actionButton("Download original deck", () => client?.download(`/v1/decks/${match.deck_id}/original`, match.filename), "button button-quiet"));
+  article.append(preview, details);
+  void (async () => {
+    const connected = client;
+    if (!connected || sequence !== searchSequence) return;
+    try {
+      const url = await connected.image(match.preview_url);
+      if (!preview.isConnected || sequence !== searchSequence || connected !== client) { URL.revokeObjectURL(url); return; }
+      searchImageUrls.add(url);
+      const image = el("img", "search-slide-image");
+      image.alt = `${role} from ${match.filename}, slide ${match.slide_number}`;
+      image.addEventListener("error", () => {
+        URL.revokeObjectURL(url);
+        searchImageUrls.delete(url);
+        if (preview.isConnected && sequence === searchSequence) preview.replaceChildren(el("p", "preview-message", "Preview unavailable"));
+      }, { once: true });
+      image.src = url;
+      preview.replaceChildren(image);
+    } catch {
+      if (preview.isConnected && sequence === searchSequence) preview.replaceChildren(el("p", "preview-message", "Preview unavailable"));
+    }
+  })();
+  return article;
+}
+
+async function submitImageSearch(query: string, scope: ImageScope, sequence: number): Promise<void> {
+  const connected = client;
+  if (!connected) return;
+  searchStatus.textContent = scope === "graphics" ? "Searching indexed graphics…" : "Searching indexed slide images…";
+  try {
+    const result = await connected.imageSearch(query, scope, { limit: 20,
+      ...(searchDeck.value ? { deckId: searchDeck.value } : {}), ...(searchController ? { signal: searchController.signal } : {}) });
+    if (sequence !== searchSequence || connected !== client) return;
+    if (result.profile_id !== imageSearchPolicy?.profile_id) {
+      resetSearch();
+      searchStatus.textContent = "The image model changed. Refresh the library and search again.";
+      return;
+    }
+    searchStatus.textContent = `${result.coverage.ready_decks} of ${result.coverage.total_decks} decks are ready for image search. Showing up to 20 images. Results are ranked visual matches, not confidence scores.`;
+    clearSearchResults();
+    if (!result.matches.length) searchResults.append(el("p", "empty-state card", result.coverage.ready_decks < result.coverage.total_decks
+      ? "Image indexing is still in progress. Try again as more decks become ready."
+      : "No matching images were found in the indexed library."));
+    else for (const match of result.matches) searchResults.append(renderImageMatch(match, sequence));
+  } catch (error) {
+    if (sequence !== searchSequence || connected !== client || (error instanceof DOMException && error.name === "AbortError")) return;
+    searchStatus.textContent = error instanceof Error ? error.message : "Image search failed. Try again.";
+    searchResults.append(el("p", "error-copy", "Image search could not be completed. Check model availability and try again."));
+  }
+}
+
 async function submitSearch(query: string, offset = 0, append = false): Promise<void> {
-  if (!client || searchPolicy?.state !== "ready" || searchPolicy.maintenance) return;
+  const policy = activeSearchPolicy();
+  if (!client || policy?.state !== "ready" || policy.maintenance) return;
   if (!append) {
     resetSearch();
     searchController = new AbortController();
   }
   const sequence = searchSequence;
+  const scope = selectedScope();
+  if (scope !== "slide_text") {
+    await submitImageSearch(query, scope, sequence);
+    return;
+  }
   searchStatus.textContent = "Searching indexed slides…";
   try {
-    const result = await client.search(query, { limit: 20, offset, ...(searchController ? { signal: searchController.signal } : {}) });
+    const result = await client.search(query, { ...(searchDeck.value ? { deckId: searchDeck.value } : {}), limit: 20, offset, ...(searchController ? { signal: searchController.signal } : {}) });
     if (sequence !== searchSequence) return;
     searchOffset = result.next_offset;
     const notes = result.warnings.map((warning) => warning.message);
@@ -486,6 +647,11 @@ async function submitSearch(query: string, offset = 0, append = false): Promise<
     if (!append) searchResults.append(el("p", "error-copy", "Search could not be completed. Check the connection and try again."));
   }
 }
+
+for (const control of [searchScope, searchDeck]) control.addEventListener("change", () => {
+  resetSearch();
+  updateSearchMode();
+});
 
 searchForm.addEventListener("submit", (event) => {
   event.preventDefault();

@@ -1,0 +1,8 @@
+{
+  "outage_query_status": 503,
+  "text_search_during_outage": 200,
+  "index_failure_retryable": true,
+  "keyed_retry_replayed": true,
+  "ready_after_model_restart": true,
+  "graphics_matches": 4
+}

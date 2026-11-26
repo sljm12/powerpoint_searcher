@@ -1,0 +1,19 @@
+{
+  "verified": [
+    "upload_replay",
+    "both_image_scopes",
+    "source_associations",
+    "asset_checksums",
+    "original_checksum",
+    "replacement",
+    "stale_asset_revocation",
+    "deletion_during_reprocessing",
+    "search_revocation",
+    "cleanup_completion"
+  ],
+  "match_counts": {
+    "graphics": 4,
+    "slide_images": 2
+  },
+  "model_location": "local"
+}

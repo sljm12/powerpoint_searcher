@@ -9,6 +9,7 @@ from typing import Any, AsyncIterator
 from uuid import UUID, uuid4
 
 import httpx
+import psycopg
 from fastapi import FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,6 +17,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from tokenizers import Tokenizer
 
 from .embeddings import Embeddings
+from .image_models import ImageIndexRequest, ImageQuery
+from .images import Images
 from .models import (DeleteResponse, IndexRequest, JobAccepted, JobStatus, Record, ReindexActivation,
                      ReindexRequest, ReindexStatus, SearchRequest, SearchResponse)
 from .service import Search
@@ -97,10 +100,13 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     service: Search | None = None
     worker: asyncio.Task[None] | None = None
     unavailable = "search_unconfigured"
+    images: Images | None = None
+    image_worker: asyncio.Task[None] | None = None
+    image_error = "image_not_configured"
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        nonlocal embeddings, service, worker, unavailable
+        nonlocal embeddings, service, worker, unavailable, images, image_worker, image_error
         try:
             store.open()
         except SearchError as error:
@@ -119,9 +125,24 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
                     worker = asyncio.create_task(service.run())
             except Exception:
                 unavailable = "embedding_configuration_error"
+        if settings.image_profile:
+            try:
+                if store.db is None:
+                    raise ValueError("Image database unavailable")
+                images = Images(settings, store, transport)
+                await images.start()
+                image_worker = asyncio.create_task(images.run())
+                image_error = ""
+            except Exception:
+                image_error = "image_configuration_error"
         try:
             yield
         finally:
+            if image_worker:
+                image_worker.cancel()
+                await asyncio.gather(image_worker, return_exceptions=True)
+            if images:
+                await images.close()
             if worker:
                 worker.cancel()
                 await asyncio.gather(worker, return_exceptions=True)
@@ -136,6 +157,11 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     async def search_error(_: Request, error: SearchError) -> JSONResponse:
         return JSONResponse(status_code=error.status, content={"error": {"code": error.code,
             "message": error.message, "retryable": error.retryable}})
+
+    @app.exception_handler(psycopg.Error)
+    async def database_error(_: Request, __: psycopg.Error) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"error": {"code": "storage_unavailable",
+            "message": "Search database is unavailable. Retry after recovery.", "retryable": True}})
 
     @app.exception_handler(RequestValidationError)
     async def request_error(_: Request, __: RequestValidationError) -> JSONResponse:
@@ -155,6 +181,53 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         if service is None:
             raise SearchError(503, "search_unconfigured", "Search model is not configured.")
         return service
+
+    def image_ready() -> Images:
+        if images is None or image_error:
+            raise SearchError(503, image_error or "image_not_configured", "Image search is not ready. Check its profile and local services.", True)
+        return images
+
+    def image_key(key: str | None) -> str:
+        import re
+        if key is None or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", key):
+            raise SearchError(400, "invalid_idempotency_key", "A valid Idempotency-Key is required.")
+        return key
+
+    @app.get("/v1/image-policy")
+    async def image_policy() -> dict[str, Any]:
+        if images is None or image_error:
+            return {"state": "not_configured" if not settings.image_profile else "unavailable",
+                    "profile_id": None, "model": None, "maintenance": False, "location": "local",
+                    "disclosure": "Image search is disabled or unavailable; no image content is sent."}
+        return await images.policy()
+
+    @app.post("/v1/image-index-jobs", status_code=202)
+    async def image_submit(request: ImageIndexRequest, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict[str, Any]:
+        return await image_ready().submit(image_key(idempotency_key), request)
+
+    @app.get("/v1/image-index-jobs/{job_id}")
+    async def image_status(job_id: UUID) -> dict[str, Any]:
+        return await asyncio.to_thread(image_ready().store.status, job_id)
+
+    @app.post("/v1/image-index-jobs/{job_id}/retry", status_code=202)
+    async def image_retry(job_id: UUID, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict[str, Any]:
+        image = image_ready()
+        result = await asyncio.to_thread(image.store.retry, job_id, image_key(idempotency_key))
+        image.wake.set()
+        return result
+
+    @app.post("/v1/image-search")
+    async def image_query(request: ImageQuery) -> dict[str, Any]:
+        return await image_ready().query(request)
+
+    @app.post("/v1/image-reindex/begin")
+    async def image_begin(request: ReindexRequest) -> dict[str, Any]:
+        return await image_ready().reindex(request)
+
+    @app.post("/v1/image-reindex/activate")
+    async def image_activate(request: ReindexActivation) -> dict[str, Any]:
+        base = ReindexRequest(library_id=request.library_id, operation_id=request.operation_id, profile_id=request.profile_id)
+        return await image_ready().reindex(base, request)
 
     @app.get("/health")
     async def health() -> dict[str, Any]:

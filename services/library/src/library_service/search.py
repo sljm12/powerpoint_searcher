@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import UUID
 
 import httpx
@@ -10,10 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .models import SearchResult, SearchStatus
 
+if TYPE_CHECKING:
+    from .models import SearchPolicy
+    from .images import ImageCandidates
+
 
 class SearchError(Exception):
-    def __init__(self, code: str, message: str, retryable: bool = False) -> None:
-        self.code, self.message, self.retryable = code, message, retryable
+    def __init__(self, code: str, message: str, retryable: bool = False, status: int = 503) -> None:
+        self.code, self.message, self.retryable, self.status = code, message, retryable, status
 
 
 class Policy(BaseModel):
@@ -80,6 +84,10 @@ class SearchClient:
                 async with self.client.stream(method, path, json=payload,
                         headers={"Idempotency-Key": key} if key else None) as response:
                     if not 200 <= response.status_code < 300:
+                        if path == "/v1/image-search" and response.status_code in (400, 409, 413, 504):
+                            code = "search_timeout" if response.status_code == 504 else "image_query_rejected"
+                            raise SearchError(code, "Image query timed out or its profile/input changed. Retry after checking image policy.",
+                                              response.status_code == 504, response.status_code)
                         retryable = response.status_code in (408, 429, 500, 502, 503, 504)
                         if path.startswith("/v1/reindex/") and response.status_code == 409:
                             raise SearchError("reindex_conflict",
@@ -168,3 +176,37 @@ class SearchClient:
                             blank_slides=job.blank_slides, hidden_slides=job.hidden_slides,
                             warnings=[{key: str(value) for key, value in warning.items()} for warning in job.warnings],
                             error=ErrorDetail.model_validate(error) if error else None)
+
+    async def image_policy(self) -> 'SearchPolicy':
+        from .models import SearchPolicy
+        return cast(SearchPolicy, self._validate(SearchPolicy, await self._json("GET", "/v1/image-policy")))
+
+    async def image_submit(self, payload: dict[str, object], key: str) -> Job:
+        return cast(Job, self._validate(Job, await self._json("POST", "/v1/image-index-jobs", payload, key)))
+
+    async def image_retry(self, job_id: UUID, key: str) -> Job:
+        return cast(Job, self._validate(Job, await self._json("POST", f"/v1/image-index-jobs/{job_id}/retry", None, key)))
+
+    async def image_job(self, job_id: UUID) -> 'ImageJob':
+        return cast(ImageJob, self._validate(ImageJob, await self._json("GET", f"/v1/image-index-jobs/{job_id}")))
+
+    async def image_query(self, payload: dict[str, object]) -> 'ImageCandidates':
+        from .images import ImageCandidates
+        return cast(ImageCandidates, self._validate(ImageCandidates, await self._json("POST", "/v1/image-search", payload)))
+
+    async def image_reindex(self, action: Literal["begin", "activate"], library_id: UUID, operation_id: UUID,
+                            profile_id: str, cohort: tuple[dict[UUID, int], dict[UUID, int]] | None = None) -> ReindexStatus:
+        payload: dict[str, object] = {"library_id": str(library_id), "operation_id": str(operation_id),
+                                      "profile_id": profile_id}
+        if cohort is not None:
+            payload.update(ready={str(deck): revision for deck, revision in cohort[0].items()},
+                           excluded={str(deck): revision for deck, revision in cohort[1].items()})
+        status = cast(ReindexStatus, self._validate(ReindexStatus, await self._json("POST", f"/v1/image-reindex/{action}", payload)))
+        if (status.library_id, status.operation_id, status.profile_id) != (library_id, operation_id, profile_id):
+            raise SearchError("invalid_search_response", "Search returned an unexpected image rebuild identity.")
+        return status
+
+
+class ImageJob(JobStatus):
+    completed_assets: int = Field(default=0, ge=0)
+    total_assets: int = Field(default=0, ge=0)

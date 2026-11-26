@@ -1,0 +1,18 @@
+{
+  "development/graphics/circular.png": "e90914a6657912593571f47dc68a77c1ba72b12d62ddf86fd5e7ff0a43c922c6",
+  "development/slide_images/circular.png": "d27ca7ab0a9d7e86bf8b9b9e68f3963922a59afbe4a0f3d0303ef0487ba848b3",
+  "development/graphics/linear.png": "c7c0b34e35c586a0b03bb368dce179b5d69f1298b7328c7343d7b1a599b42e72",
+  "development/slide_images/linear.png": "bd3dd230460bdc677dc5345ab8e41029c8b1872e2f8750b15c7ab44fb88347c9",
+  "development/graphics/rising.png": "5df7a306dee194a52b8105ce107c35b4ddaffa181754aa3a87ae462bfa461dd8",
+  "development/slide_images/rising.png": "71625f3649225d1955ee1d0b044a898eb7043ce4049cb4e2cacf96d52ba2744e",
+  "development/graphics/falling.png": "154b745afa95a6d809fc32f0c27f0ee25c5bac7e5490f9fe2acbce9d4b7b423b",
+  "development/slide_images/falling.png": "73538cbcdf093f4470071db4b36c3308622c918e7cb2f90d119feaffd79e82cc",
+  "held_out/graphics/circular.png": "98a4d117ba7b3c9b641f9b4b269b28efc139d603764d13608d8f163fd6d9f86f",
+  "held_out/slide_images/circular.png": "2da09156ee120271960f30d3b29331066502765f216030f4b118318437c42bca",
+  "held_out/graphics/linear.png": "228e41bc0231e2e59e96b819aaf961997f94baf02077c1f91a416253814dfe7a",
+  "held_out/slide_images/linear.png": "86676e4658a4b04733963c911d59f614ead9329e53c1e9f3836f7b49e4b5631a",
+  "held_out/graphics/rising.png": "cbd2ca82ef690469338d0d850d03d98ac515749cf6ba1a26ce7702b142868df0",
+  "held_out/slide_images/rising.png": "64bd5db9d7762c59b9d3d0e35efd9c0c5e1218aba5687bb411a8d27fa65d0942",
+  "held_out/graphics/falling.png": "1ffb7dc63af5b7726b220892dd47657794d8cab29223bfb482a7275fb13d50f7",
+  "held_out/slide_images/falling.png": "ae12816df055e4ca43afb1bcbad817e5ee1250ff7adbbaed98732df9ce111e61"
+}

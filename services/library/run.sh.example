@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+export LIBRARY_PORT='8500'
+export LIBRARY_TOKEN="${LIBRARY_TOKEN:?Set LIBRARY_TOKEN in your private environment}"
+export EX1_TOKEN="${EX1_TOKEN:?Set EX1_TOKEN in your private environment}"
+export EXTRACTION_URL='http://127.0.0.1:8501'
+export LIBRARY_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/PowerPointSearcher/library"
+export LIBRARY_ORIGINS='http://localhost:5173'
+export LIBRARY_SEARCH_URL='http://127.0.0.1:8502'
+export LIBRARY_SEARCH_TOKEN="${LIBRARY_SEARCH_TOKEN:?Set LIBRARY_SEARCH_TOKEN in your private environment}"
+uv sync --locked
+
+# Opt in only after provisioning Search's local image profile. Use a distinct secret.
+export LIBRARY_IMAGE_SEARCH_ENABLED="${LIBRARY_IMAGE_SEARCH_ENABLED:-false}"
+# export LIBRARY_IMAGE_READ_TOKEN="${LIBRARY_IMAGE_READ_TOKEN:?Set a dedicated image read token}"
+
+exec uv run python -m library_service
