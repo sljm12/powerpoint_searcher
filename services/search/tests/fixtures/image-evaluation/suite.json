@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "path": "development/graphics/circular.png",
+      "deck": "synthetic-development",
+      "slide": 1,
+      "scope": "graphics",
+      "split": "development",
+      "equivalent": "development-graphics-circular"
+    },
+    {
+      "path": "development/slide_images/circular.png",
+      "deck": "synthetic-development",
+      "slide": 1,
+      "scope": "slide_images",
+      "split": "development",
+      "equivalent": "development-slide_images-circular"
+    },
+    {
+      "path": "development/graphics/linear.png",
+      "deck": "synthetic-development",
+      "slide": 2,
+      "scope": "graphics",
+      "split": "development",
+      "equivalent": "development-graphics-linear"
+    },
+    {
+      "path": "development/slide_images/linear.png",
+      "deck": "synthetic-development",
+      "slide": 2,
+      "scope": "slide_images",
+      "split": "development",
+      "equivalent": "development-slide_images-linear"
+    },
+    {
+      "path": "development/graphics/rising.png",
+      "deck": "synthetic-development",
+      "slide": 3,
+      "scope": "graphics",
+      "split": "development",
+      "equivalent": "development-graphics-rising"
+    },
+    {
+      "path": "development/slide_images/rising.png",
+      "deck": "synthetic-development",
+      "slide": 3,
+      "scope": "slide_images",
+      "split": "development",
+      "equivalent": "development-slide_images-rising"
+    },
+    {
+      "path": "development/graphics/falling.png",
+      "deck": "synthetic-development",
+      "slide": 4,
+      "scope": "graphics",
+      "split": "development",
+      "equivalent": "development-graphics-falling"
+    },
+    {
+      "path": "development/slide_images/falling.png",
+      "deck": "synthetic-development",
+      "slide": 4,
+      "scope": "slide_images",
+      "split": "development",
+      "equivalent": "development-slide_images-falling"
+    },
+    {
+      "path": "held_out/graphics/circular.png",
+      "deck": "synthetic-held_out",
+      "slide": 1,
+      "scope": "graphics",
+      "split": "held_out",
+      "equivalent": "held_out-graphics-circular"
+    },
+    {
+      "path": "held_out/slide_images/circular.png",
+      "deck": "synthetic-held_out",
+      "slide": 1,
+      "scope": "slide_images",
+      "split": "held_out",
+      "equivalent": "held_out-slide_images-circular"
+    },
+    {
+      "path": "held_out/graphics/linear.png",
+      "deck": "synthetic-held_out",
+      "slide": 2,
+      "scope": "graphics",
+      "split": "held_out",
+      "equivalent": "held_out-graphics-linear"
+    },
+    {
+      "path": "held_out/slide_images/linear.png",
+      "deck": "synthetic-held_out",
+      "slide": 2,
+      "scope": "slide_images",
+      "split": "held_out",
+      "equivalent": "held_out-slide_images-linear"
+    },
+    {
+      "path": "held_out/graphics/rising.png",
+      "deck": "synthetic-held_out",
+      "slide": 3,
+      "scope": "graphics",
+      "split": "held_out",
+      "equivalent": "held_out-graphics-rising"
+    },
+    {
+      "path": "held_out/slide_images/rising.png",
+      "deck": "synthetic-held_out",
+      "slide": 3,
+      "scope": "slide_images",
+      "split": "held_out",
+      "equivalent": "held_out-slide_images-rising"
+    },
+    {
+      "path": "held_out/graphics/falling.png",
+      "deck": "synthetic-held_out",
+      "slide": 4,
+      "scope": "graphics",
+      "split": "held_out",
+      "equivalent": "held_out-graphics-falling"
+    },
+    {
+      "path": "held_out/slide_images/falling.png",
+      "deck": "synthetic-held_out",
+      "slide": 4,
+      "scope": "slide_images",
+      "split": "held_out",
+      "equivalent": "held_out-slide_images-falling"
+    }
+  ],
+  "cases": [
+    {
+      "id": "development-graphics-circular-en",
+      "query": "a blue circular process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "development-graphics-circular-es",
+      "query": "un diagrama de proceso circular azul",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "development-graphics-circular-zh",
+      "query": "蓝色循环流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-circular-en",
+      "query": "a blue circular process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-circular-es",
+      "query": "un diagrama de proceso circular azul",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-circular-zh",
+      "query": "蓝色循环流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "development-graphics-linear-en",
+      "query": "a green horizontal process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "development-graphics-linear-es",
+      "query": "un diagrama de proceso horizontal verde",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "development-graphics-linear-zh",
+      "query": "绿色水平流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-linear-en",
+      "query": "a green horizontal process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-linear-es",
+      "query": "un diagrama de proceso horizontal verde",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-linear-zh",
+      "query": "绿色水平流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "development-graphics-rising-en",
+      "query": "a bar chart with increasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "development-graphics-rising-es",
+      "query": "un gráfico de barras con valores crecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "development-graphics-rising-zh",
+      "query": "数值递增的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-rising-en",
+      "query": "a bar chart with increasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-rising-es",
+      "query": "un gráfico de barras con valores crecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-rising-zh",
+      "query": "数值递增的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "development-graphics-falling-en",
+      "query": "a bar chart with decreasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "development-graphics-falling-es",
+      "query": "un gráfico de barras con valores decrecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "development-graphics-falling-zh",
+      "query": "数值递减的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "development",
+      "relevant": [
+        "development/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-falling-en",
+      "query": "a bar chart with decreasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/falling.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-falling-es",
+      "query": "un gráfico de barras con valores decrecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/falling.png"
+      ]
+    },
+    {
+      "id": "development-slide_images-falling-zh",
+      "query": "数值递减的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "development",
+      "relevant": [
+        "development/slide_images/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-circular-en",
+      "query": "a blue circular process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-circular-es",
+      "query": "un diagrama de proceso circular azul",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-circular-zh",
+      "query": "蓝色循环流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-circular-en",
+      "query": "a blue circular process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-circular-es",
+      "query": "un diagrama de proceso circular azul",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-circular-zh",
+      "query": "蓝色循环流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/circular.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-linear-en",
+      "query": "a green horizontal process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-linear-es",
+      "query": "un diagrama de proceso horizontal verde",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-linear-zh",
+      "query": "绿色水平流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-linear-en",
+      "query": "a green horizontal process diagram",
+      "language": "en",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-linear-es",
+      "query": "un diagrama de proceso horizontal verde",
+      "language": "es",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-linear-zh",
+      "query": "绿色水平流程图",
+      "language": "zh",
+      "query_type": "diagram",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/linear.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-rising-en",
+      "query": "a bar chart with increasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-rising-es",
+      "query": "un gráfico de barras con valores crecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-rising-zh",
+      "query": "数值递增的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-rising-en",
+      "query": "a bar chart with increasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-rising-es",
+      "query": "un gráfico de barras con valores crecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-rising-zh",
+      "query": "数值递增的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/rising.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-falling-en",
+      "query": "a bar chart with decreasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-falling-es",
+      "query": "un gráfico de barras con valores decrecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-graphics-falling-zh",
+      "query": "数值递减的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "graphics",
+      "split": "held_out",
+      "relevant": [
+        "held_out/graphics/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-falling-en",
+      "query": "a bar chart with decreasing values",
+      "language": "en",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-falling-es",
+      "query": "un gráfico de barras con valores decrecientes",
+      "language": "es",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/falling.png"
+      ]
+    },
+    {
+      "id": "held_out-slide_images-falling-zh",
+      "query": "数值递减的柱状图",
+      "language": "zh",
+      "query_type": "chart",
+      "scope": "slide_images",
+      "split": "held_out",
+      "relevant": [
+        "held_out/slide_images/falling.png"
+      ]
+    }
+  ]
+}

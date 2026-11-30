@@ -15,7 +15,7 @@ from uuid import UUID, uuid4, uuid5
 from pydantic import StrictBool, model_validator
 
 from .models import (Accepted, Deck, DeckState, DeletionStatus, ErrorDetail, Job, Manifest,
-                     Operation, Record, SearchReindex, SearchStatus, ServiceError)
+                     Operation, Record, SearchReindex, SearchStatus, ServiceError, ImageSearchStatus)
 from .metadata import Metadata
 
 
@@ -44,6 +44,14 @@ class StoredDeck(Record):
     search_due: float = 0
     search_attempts: int = 0
     search_delete_pending: bool = False
+    image_search: ImageSearchStatus | None = None
+    image_payload: dict[str, object] | None = None
+    image_key: str | None = None
+    image_retry_key: str | None = None
+    image_retry_request_key: str | None = None
+    image_revision: int = 0
+    image_due: float = 0
+    image_attempts: int = 0
 
     @model_validator(mode="after")
     def deletion_state(self) -> StoredDeck:
@@ -87,10 +95,11 @@ class Work(Record):
 class Store:
     def __init__(self, root: Path, backend: Literal["sqlite", "postgresql"] = "sqlite",
                  dsn: str | None = None, include_notes: bool = True,
-                 search_configured: bool = False) -> None:
+                 search_configured: bool = False, image_search_enabled: bool = False) -> None:
         self.root = root.resolve()
         self.include_notes = include_notes
         self.search_configured = search_configured
+        self.image_search_enabled = image_search_enabled
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lock = threading.RLock()
         self.lock_file = (self.root / "owner.lock").open("a+b")
@@ -256,7 +265,7 @@ class Store:
                         status_url=f"/v1/decks/{identifier}",
                         manifest_url=f"/v1/decks/{identifier}/manifest" if available else None,
                         original_url=f"/v1/decks/{identifier}/original" if deck.deleted_at is None else None,
-                        updated_at=deck.updated_at, search=deck.search)
+                        updated_at=deck.updated_at, search=deck.search, image_search=deck.image_search)
 
     def decks(self) -> list[Deck]:
         with self.lock:
@@ -347,6 +356,14 @@ class Store:
             deck.search_due = time.time()
             if deck.search is not None:
                 deck.search = deck.search.model_copy(update={"state": "deleting", "error": None})
+            if deck.image_search is not None:
+                deck.search_delete_pending = True
+                deck.image_search = ImageSearchStatus(state="deleting", index_revision=deck.image_revision,
+                                                     source_revision=deck.source_revision)
+                if deck.search is None:
+                    deck.search = SearchStatus(state="deleting", index_revision=0)
+            deck.image_payload, deck.image_key, deck.image_retry_key = None, None, None
+            deck.image_retry_request_key = None
             deck.search_payload = None
             deck.search_key = None
             deck.search_retry_key = None
@@ -402,7 +419,7 @@ class Store:
             self._save_deck(deck)
 
     def publish(self, work: Work, manifest: Manifest, search_payload: dict[str, object] | None = None,
-                search_key: str | None = None, search_configured: bool = False) -> None:
+                search_key: str | None = None, search_configured: bool = False, image_search_enabled: bool = False) -> None:
         with self.transaction():
             current = self._current(work)
             if current is None:
@@ -415,6 +432,8 @@ class Store:
                 deck.search = SearchStatus(state="not_configured", index_revision=0,
                                            source_revision=work.operation.source_revision)
                 deck.search_payload, deck.search_key = None, None
+            if self.image_search_enabled:
+                self._queue_image(deck, manifest)
             operation.state, operation.phase, operation.updated_at = "succeeded", "complete", now()
             operation.completed_slides = operation.total_slides = len(manifest.content.slides)
             operation.stage, operation.error, operation.warnings = "extracted", None, manifest.warnings
@@ -704,3 +723,162 @@ class Store:
             if len(data) != deck.byte_length or hashlib.sha256(data).hexdigest() != deck.checksum:
                 raise ServiceError(503, "original_unavailable", "Canonical original failed its integrity check.")
             return data, deck.filename or "presentation.pptx", deck.checksum or ""
+
+
+    def _queue_image(self, deck: StoredDeck, manifest: Manifest, profile_id: str | None = None) -> None:
+        from .images import eligible_assets
+        assert self.metadata is not None
+        deck.image_revision = max(deck.image_revision + 1, manifest.source_revision)
+        if deck.image_revision > 9_999_999_999:
+            raise ServiceError(409, "image_revision_limit", "Deck image revision limit reached.")
+        selected = eligible_assets(manifest)
+        deck.image_search = ImageSearchStatus(state="queued", index_revision=deck.image_revision,
+            source_revision=manifest.source_revision, generation_id=manifest.generation_id,
+            profile_id=profile_id, total_assets=len({asset.sha256 for asset in selected}))
+        deck.image_payload = {"library_id": str(self.metadata.library_id), "deck_id": str(deck.deck_id),
+            "generation_id": str(manifest.generation_id), "source_revision": manifest.source_revision,
+            "index_revision": deck.image_revision, "profile_id": profile_id,
+            "assets": [asset.model_dump(mode="json") for asset in selected]}
+        deck.image_key = f"image-{deck.deck_id}-{deck.image_revision}"
+        deck.image_retry_key, deck.image_retry_request_key = None, None
+        deck.image_due, deck.image_attempts = time.time(), 0
+
+    def image_backfill(self) -> bool:
+        with self.transaction():
+            assert self.metadata is not None
+            for raw in self.metadata.deck_records():
+                deck = StoredDeck.model_validate_json(raw)
+                if deck.deleted_at is None and deck.manifest is not None and deck.image_search is None:
+                    self._queue_image(deck, deck.manifest)
+                    self._save_deck(deck)
+                    return True
+        return False
+
+    def image_work(self) -> StoredDeck | None:
+        with self.lock:
+            assert self.metadata is not None
+            for raw in self.metadata.deck_records():
+                deck = StoredDeck.model_validate_json(raw)
+                if (deck.deleted_at is None and deck.image_search is not None
+                        and deck.image_search.state in ("queued", "processing") and deck.image_due <= time.time()):
+                    return deck
+        return None
+
+    def image_update(self, expected: StoredDeck, status: ImageSearchStatus, delay: float = 0,
+                     clear_retry: bool = False) -> bool:
+        with self.transaction():
+            deck = self._deck(expected.deck_id, allow_deleted=True)
+            if (deck.deleted_at is not None or deck.image_search != expected.image_search
+                    or deck.image_key != expected.image_key or deck.image_retry_key != expected.image_retry_key):
+                return False
+            deck.image_search = status
+            deck.image_due, deck.image_attempts = time.time() + delay, deck.image_attempts + 1
+            if status.profile_id and deck.image_payload is not None:
+                deck.image_payload["profile_id"] = status.profile_id
+            if status.job_id is not None:
+                deck.image_payload = None
+            if clear_retry:
+                deck.image_retry_key = None
+            self._save_deck(deck)
+            return True
+
+    def retry_image(self, deck_id: UUID, key: str) -> ImageSearchStatus:
+        with self.transaction():
+            deck = self._deck(deck_id)
+            status = deck.image_search
+            if status is not None and deck.image_retry_request_key == key:
+                return status
+            if (status is None or status.state != "failed" or status.error is None
+                    or not status.error.retryable):
+                raise ServiceError(409, "image_not_retryable", "Only retryable image failures can be retried.")
+            deck.image_retry_request_key, deck.image_retry_key = key, f"image-retry-{uuid4()}"
+            deck.image_search = status.model_copy(update={"state": "queued", "error": None})
+            deck.image_due = time.time()
+            self._save_deck(deck)
+            return deck.image_search
+
+    def image_reindex(self, identifier: UUID) -> SearchReindex:
+        with self.lock:
+            try:
+                return SearchReindex.model_validate_json((self.root / "image-reindex" / f"{identifier}.json").read_bytes())
+            except FileNotFoundError:
+                raise ServiceError(404, "reindex_not_found", "Image rebuild was not found.") from None
+
+    def current_image_reindex(self) -> SearchReindex | None:
+        with self.lock:
+            for path in (self.root / "image-reindex").glob("*.json"):
+                operation = SearchReindex.model_validate_json(path.read_bytes())
+                if operation.state != "complete":
+                    return operation
+        return None
+
+    def _save_image_reindex(self, operation: SearchReindex) -> None:
+        directory = self.root / "image-reindex"
+        directory.mkdir(exist_ok=True)
+        destination = directory / f"{operation.operation_id}.json"
+        temporary = destination.with_suffix(".tmp")
+        with temporary.open("wb") as stream:
+            stream.write(operation.model_dump_json().encode())
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, destination)
+
+    def start_image_reindex(self, key: str, profile_id: str) -> SearchReindex:
+        with self.lock:
+            assert self.metadata is not None
+            identifier = uuid5(self.metadata.library_id, f"image-reindex:{key}")
+            if (self.root / "image-reindex" / f"{identifier}.json").is_file():
+                operation = self.image_reindex(identifier)
+                if operation.profile_id != profile_id:
+                    raise ServiceError(409, "reindex_conflict", "Key belongs to another image profile rebuild.")
+                return operation
+            if self.current_image_reindex() is not None:
+                raise ServiceError(409, "reindex_in_progress", "An image rebuild is already running.")
+            operation = SearchReindex(operation_id=identifier, profile_id=profile_id)
+            self._save_image_reindex(operation)
+            return operation
+
+    def update_image_reindex(self, identifier: UUID, state: Literal["queued", "building", "complete"],
+                             error: ErrorDetail | None = None) -> None:
+        with self.lock:
+            current = self.image_reindex(identifier)
+            if current.state != "complete":
+                self._save_image_reindex(current.model_copy(update={"state": state, "error": error}))
+
+    def exclude_image_reindex_deck(self, identifier: UUID, deck_id: UUID) -> SearchReindex:
+        with self.lock:
+            operation = self.image_reindex(identifier)
+            if operation.state == "complete" and deck_id in operation.excluded:
+                return operation
+            deck = self._deck(deck_id)
+            status = deck.image_search
+            if operation.state != "building" or status is None or status.state != "failed" or status.profile_id != operation.profile_id:
+                raise ServiceError(409, "reindex_exclusion_conflict", "Only failed image rebuild jobs may be excluded.")
+            operation.excluded[deck_id] = status.index_revision
+            self._save_image_reindex(operation)
+            return operation
+
+    def image_reindex_cohort(self, operation: SearchReindex) -> tuple[dict[UUID, int], dict[UUID, int]] | None:
+        with self.transaction():
+            assert self.metadata is not None
+            ready: dict[UUID, int] = {}
+            excluded: dict[UUID, int] = {}
+            incomplete = False
+            for raw in self.metadata.deck_records():
+                deck = StoredDeck.model_validate_json(raw)
+                if deck.search_delete_pending:
+                    incomplete = True
+                if deck.deleted_at is not None or deck.manifest is None:
+                    continue
+                status = deck.image_search
+                if status is None or status.generation_id != deck.manifest.generation_id or status.profile_id != operation.profile_id:
+                    self._queue_image(deck, deck.manifest, operation.profile_id)
+                    self._save_deck(deck)
+                    return None
+                if status.state == "ready":
+                    ready[deck.deck_id] = status.index_revision
+                elif status.state == "failed" and operation.excluded.get(deck.deck_id) == status.index_revision:
+                    excluded[deck.deck_id] = status.index_revision
+                else:
+                    incomplete = True
+            return None if incomplete else (ready, excluded)

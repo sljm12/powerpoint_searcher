@@ -158,3 +158,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   .search-panel { padding: 18px; }
   .search-match { grid-template-columns: 1fr; }
 }
+
+.search-filters { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.search-filters > div { min-width: 160px; max-width: 100%; }
+.search-filters select { max-width: 100%; }
+.image-search-match .button { margin: 8px 8px 0 0; }
+.matched-graphic { outline: 3px solid #7eaa52; outline-offset: 4px; border-radius: 5px; }

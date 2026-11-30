@@ -183,7 +183,7 @@ def create_app() -> FastAPI:
 
     @app.get("/{path:path}")
     async def static(path: str, request: Request) -> Response:
-        if path.startswith(("auth/", "v1/")):
+        if path.startswith(("auth/", "v1/", "internal/")):
             return error(404, "not_found", "Route not found.")
         target = (frontend / path).resolve()
         if not target.is_relative_to(frontend) or not target.is_file():

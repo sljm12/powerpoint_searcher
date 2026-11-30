@@ -12,4 +12,9 @@ export LIBRARY_ORIGINS='http://localhost:5173'
 export LIBRARY_SEARCH_URL='http://127.0.0.1:8502'
 export LIBRARY_SEARCH_TOKEN="${LIBRARY_SEARCH_TOKEN:?Set LIBRARY_SEARCH_TOKEN in your private environment}"
 uv sync --locked
+
+# Opt in only after provisioning Search's local image profile. Use a distinct secret.
+export LIBRARY_IMAGE_SEARCH_ENABLED="${LIBRARY_IMAGE_SEARCH_ENABLED:-false}"
+# export LIBRARY_IMAGE_READ_TOKEN="${LIBRARY_IMAGE_READ_TOKEN:?Set a dedicated image read token}"
+
 exec uv run python -m library_service

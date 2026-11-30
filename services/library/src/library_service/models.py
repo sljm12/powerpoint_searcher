@@ -280,6 +280,7 @@ class SearchReindex(Record):
 class UploadPolicy(Record):
     include_notes: StrictBool
     search: SearchPolicy
+    image_search: SearchPolicy | None = None
 
 
 class SearchNotice(Record):
@@ -332,6 +333,18 @@ class SearchQuery(Record):
         return query
 
 
+class ImageSearchStatus(Record):
+    state: Literal["not_configured", "queued", "processing", "ready", "failed", "deleting"]
+    index_revision: int = Field(default=0, ge=0)
+    source_revision: int = Field(default=0, ge=0)
+    generation_id: UUID | None = None
+    profile_id: str | None = None
+    job_id: UUID | None = None
+    completed_assets: int = Field(default=0, ge=0)
+    total_assets: int = Field(default=0, ge=0)
+    error: ErrorDetail | None = None
+
+
 class Deck(Record):
     deck_id: UUID
     filename: str | None
@@ -351,6 +364,7 @@ class Deck(Record):
     original_url: str | None
     updated_at: str
     search: SearchStatus | None = None
+    image_search: ImageSearchStatus | None = None
 
 
 class SearchStatus(Record):

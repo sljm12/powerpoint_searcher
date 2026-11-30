@@ -18,6 +18,7 @@ export type Deck = {
   manifest_url: string | null;
   original_url: string;
   search?: SearchStatus | null;
+  image_search?: ImageSearchStatus | null;
 };
 
 export type SearchStatus = {
@@ -38,7 +39,27 @@ export type SearchStatus = {
 
 export type Warning = { code: string; message: string; affected_occurrence_ids: string[] };
 export type SearchPolicy = { state: "not_configured" | "ready" | "unavailable"; profile_id: string | null; model: string | null; location: string | null; disclosure: string; maintenance: boolean };
-export type UploadPolicy = { include_notes: boolean; search: SearchPolicy };
+export type UploadPolicy = { include_notes: boolean; search: SearchPolicy; image_search: SearchPolicy };
+export type ImageScope = "graphics" | "slide_images";
+export type ImageSearchStatus = {
+  state: "not_configured" | "queued" | "processing" | "ready" | "failed" | "deleting";
+  index_revision: number;
+  source_revision: number;
+  generation_id: string | null;
+  profile_id: string | null;
+  job_id: string | null;
+  completed_assets: number;
+  total_assets: number;
+  error: Deck["error"];
+};
+export type ImageMatch = {
+  deck_id: string; generation_id: string; index_revision: number; asset_id: string; sha256: string;
+  slide_number: number; occurrence_id: string | null; scope: ImageScope; role: Asset["role"];
+  distance: number; filename: string; preview_url: string; download_url: string;
+  media_type?: "image/png" | "image/jpeg";
+  warnings: { code: string; message: string }[];
+};
+export type ImageSearchResponse = { profile_id: string; matches: ImageMatch[]; coverage: { ready_decks: number; total_decks: number } };
 export type SearchMatch = { slide_number: number; generation_id: string; index_revision: number; score: number; score_kind: "rrf" | "lexical"; retrieval_paths: ("lexical" | "semantic")[]; matched_channel: "native" | "notes"; snippet: string; preview_url: string; warning_metadata: { code: string; message: string }[] };
 export type SearchGroup = { deck_id: string; filename: string; matches: SearchMatch[]; has_more_matches: boolean };
 export type SearchResponse = { query_id: string; profile_id: string; mode: "hybrid" | "lexical"; degraded: boolean; warnings: { code: string; message: string }[]; coverage: Record<string, number>; decks: SearchGroup[]; next_offset: number | null };
@@ -147,7 +168,11 @@ function parseUploadPolicy(value: unknown): UploadPolicy {
   if (typeof row.include_notes !== "boolean") throw new Error("Invalid speaker notes policy response.");
   const search = row.search === undefined ? { state: "not_configured" as const, profile_id: null,
     model: null, location: null, disclosure: "Text search is not configured.", maintenance: false } : parseSearchPolicy(row.search);
-  return { include_notes: row.include_notes, search };
+  const imageSearch = row.image_search === undefined || row.image_search === null
+    ? { state: "not_configured" as const, profile_id: null, model: null, location: null,
+        disclosure: "Image search is not configured.", maintenance: false }
+    : parseSearchPolicy(row.image_search);
+  return { include_notes: row.include_notes, search, image_search: imageSearch };
 }
 
 function parseDeletion(value: unknown): DeletionStatus {
@@ -227,6 +252,7 @@ export function parseDeck(value: unknown): Deck {
     manifest_url: manifestUrl === null ? null : route(manifestUrl, "manifest URL"),
     original_url: route(row.original_url, "original URL"),
     search,
+    image_search: row.image_search === undefined || row.image_search === null ? null : parseImageSearchStatus(row.image_search),
   };
 }
 
@@ -249,6 +275,70 @@ function parseSearchStatus(value: unknown): SearchStatus {
     searchable_slides: integer(row.searchable_slides ?? 0, "searchable slides"),
     blank_slides: integer(row.blank_slides ?? 0, "blank slides"), hidden_slides: integer(row.hidden_slides ?? 0, "hidden slides"),
     error: parseError(row.error) };
+}
+
+function nullableUuid(value: unknown, name: string): string | null {
+  if (value === null) return null;
+  const id = text(value, name);
+  if (!uuidPattern.test(id)) throw new Error(`Invalid ${name} response.`);
+  return id;
+}
+
+function parseImageSearchStatus(value: unknown): ImageSearchStatus {
+  const row = object(value, "image search status");
+  if (row.state !== "not_configured" && row.state !== "queued" && row.state !== "processing" &&
+      row.state !== "ready" && row.state !== "failed" && row.state !== "deleting") throw new Error("Invalid image search state.");
+  const completed = integer(row.completed_assets, "completed image assets");
+  const total = integer(row.total_assets, "total image assets");
+  if (completed > total) throw new Error("Invalid image search progress.");
+  return { state: row.state, index_revision: integer(row.index_revision, "image index revision"),
+    source_revision: integer(row.source_revision, "image source revision"),
+    generation_id: nullableUuid(row.generation_id, "image generation"),
+    profile_id: row.profile_id === null ? null : text(row.profile_id, "image profile"),
+    job_id: nullableUuid(row.job_id, "image job"), completed_assets: completed, total_assets: total,
+    error: parseError(row.error) };
+}
+
+function parseImageScope(value: unknown): ImageScope {
+  if (value === "graphics" || value === "slide_images") return value;
+  throw new Error("Invalid image search scope.");
+}
+
+function parseImageSearchResponse(value: unknown, scope: ImageScope, deckId?: string): ImageSearchResponse {
+  const row = object(value, "image search");
+  if (!Array.isArray(row.matches) || row.matches.length > 100) throw new Error("Invalid image search matches.");
+  const coverage = object(row.coverage, "image coverage");
+  const ready = integer(coverage.ready_decks, "image ready decks");
+  const total = integer(coverage.total_decks, "image total decks");
+  if (ready > total) throw new Error("Invalid image coverage.");
+  const identities = new Set<string>();
+  const matches = row.matches.map((value): ImageMatch => {
+    const match = object(value, "image match");
+    const deck = nullableUuid(match.deck_id, "image deck");
+    const generation = nullableUuid(match.generation_id, "image generation");
+    const asset = nullableUuid(match.asset_id, "image asset");
+    const matchScope = parseImageScope(match.scope);
+    const role = parseAssetRole(match.role);
+    if (deck === null || generation === null || asset === null || (deckId !== undefined && deck !== deckId) ||
+        matchScope !== scope || (role === "slide_preview") !== (scope === "slide_images") ||
+        typeof match.sha256 !== "string" || !checksumPattern.test(match.sha256) || !Array.isArray(match.warnings)) throw new Error("Invalid image match identity.");
+    const occurrence = match.occurrence_id === null ? null : text(match.occurrence_id, "matched occurrence");
+    if ((scope === "slide_images" && occurrence !== null) || (scope === "graphics" && occurrence === null)) throw new Error("Invalid image match occurrence.");
+    const assetRoute = `/v1/decks/${deck}/generations/${generation}/assets/${asset}`;
+    if (match.preview_url !== assetRoute || match.download_url !== assetRoute) throw new Error("Invalid image match asset URL.");
+    const identity = `${deck}/${generation}/${asset}/${match.slide_number}/${occurrence}`;
+    if (identities.has(identity)) throw new Error("Duplicate image match identity.");
+    identities.add(identity);
+    if (match.media_type !== undefined && match.media_type !== "image/png" && match.media_type !== "image/jpeg") throw new Error("Invalid matched image type.");
+    return { deck_id: deck, generation_id: generation, asset_id: asset, sha256: match.sha256,
+      slide_number: integer(match.slide_number, "image slide number", 1),
+      index_revision: integer(match.index_revision, "image index revision", 1), occurrence_id: occurrence,
+      scope: matchScope, role, distance: finite(match.distance, "image ranking distance"),
+      filename: text(match.filename, "image source filename"), preview_url: assetRoute, download_url: assetRoute,
+      ...(match.media_type !== undefined ? { media_type: match.media_type } : {}),
+      warnings: match.warnings.map(parseSearchNotice) };
+  });
+  return { profile_id: text(row.profile_id, "image profile"), matches, coverage: { ready_decks: ready, total_decks: total } };
 }
 
 function parseSearchNotice(value: unknown): { code: string; message: string } {
@@ -434,6 +524,7 @@ export function validateManifestForDeck(deck: Deck, manifest: Manifest): Manifes
 export class LibraryClient {
   private csrfToken: string;
   private pendingUpload: { fingerprint: string; key: string } | null = null;
+  private pendingImageRetries = new Map<string, string>();
 
   constructor(csrfToken: string) {
     this.csrfToken = csrfToken;
@@ -492,6 +583,17 @@ export class LibraryClient {
       body: JSON.stringify({ query, deck_id: options.deckId ?? null, limit: options.limit ?? 20, offset: options.offset ?? 0 }) })).json());
   }
 
+  async imageSearch(query: string, scope: ImageScope, options: { deckId?: string; limit?: number; signal?: AbortSignal } = {}): Promise<ImageSearchResponse> {
+    const value: unknown = await (await this.request("/v1/image-search", {
+      method: "POST", ...(options.signal ? { signal: options.signal } : {}),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, scope, ...(options.deckId ? { deck_id: options.deckId } : {}), limit: options.limit ?? 20 }),
+    })).json();
+    const result = parseImageSearchResponse(value, scope, options.deckId);
+    if (result.matches.length > (options.limit ?? 20)) throw new Error("Image search exceeded its result limit.");
+    return result;
+  }
+
   async upload(file: File): Promise<Accepted> {
     const fingerprint = `${file.name}\0${file.size}\0${file.lastModified}`;
     if (this.pendingUpload?.fingerprint !== fingerprint) {
@@ -531,6 +633,21 @@ export class LibraryClient {
     return parseSearchStatus(await (await this.request(`/v1/decks/${deckId}/search/retry`, {
       method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() },
     })).json());
+  }
+
+  async retryImageSearch(deckId: string): Promise<ImageSearchStatus> {
+    const key = this.pendingImageRetries.get(deckId) ?? crypto.randomUUID();
+    this.pendingImageRetries.set(deckId, key);
+    try {
+      const result = parseImageSearchStatus(await (await this.request(`/v1/decks/${deckId}/image-search/retry`, {
+        method: "POST", headers: { "Idempotency-Key": key },
+      })).json());
+      this.pendingImageRetries.delete(deckId);
+      return result;
+    } catch (error) {
+      if (error instanceof ApiError && error.status < 500 && error.status !== 408 && error.status !== 429) this.pendingImageRetries.delete(deckId);
+      throw error;
+    }
   }
 
   async manifest(deck: Deck): Promise<Manifest> {

@@ -109,6 +109,7 @@ class SearchStore:
             )
             connection.execute(sql, prepare=False)
             connection.execute(sql_path.with_name("002.sql").read_text(encoding="utf-8"), prepare=False)
+            connection.execute(sql_path.with_name("003.sql").read_text(encoding="utf-8"), prepare=False)
             connection.execute("UPDATE search.service_state SET embedding_dimensions=%s "
                                "WHERE id=1 AND embedding_dimensions=0",
                                (self.settings.embedding_dimensions,))
@@ -123,7 +124,7 @@ class SearchStore:
             if not schema or schema["schema"] is None:
                 raise SearchError(503, "search_schema_unavailable", "Run the search-owned migrations before startup.")
             version = connection.execute("SELECT version FROM search.schema_version WHERE id=1").fetchone()
-            if version is None or version["version"] != 3:
+            if version is None or version["version"] != 4:
                 raise SearchError(503, "search_schema_unavailable", "Run the search-owned migrations before startup.")
             profile_table = connection.execute("SELECT to_regclass('search.profiles') AS profile_table").fetchone()
             if profile_table is None or profile_table["profile_table"] is None:
@@ -148,6 +149,7 @@ class SearchStore:
                          for slide in request.slides)
         blank = eligible - searchable
         with self.connection() as connection, connection.transaction():
+            connection.execute("SELECT id FROM search.service_state WHERE id=1 FOR UPDATE")
             connection.execute(
                 "INSERT INTO search.decks (library_id,deck_id,requested_revision,deleted) "
                 "VALUES (%s,%s,0,FALSE) ON CONFLICT (library_id,deck_id) DO NOTHING",
@@ -474,6 +476,7 @@ class SearchStore:
         if not key or len(key) > 200:
             raise SearchError(400, "invalid_idempotency_key", "A valid Idempotency-Key is required.")
         with self.connection() as connection, connection.transaction():
+            connection.execute("SELECT id FROM search.service_state WHERE id=1 FOR UPDATE")
             row = connection.execute("SELECT * FROM search.jobs WHERE id=%s FOR UPDATE", (job_id,)).fetchone()
             if not row:
                 raise SearchError(404, "job_not_found", "Index job was not found.")
@@ -520,6 +523,9 @@ class SearchStore:
             )
             connection.execute("DELETE FROM search.segments WHERE library_id=%s AND deck_id=%s",
                                (library_id, deck_id))
+            connection.execute("UPDATE search.image_jobs SET state=CASE WHEN state IN ('ready','failed') THEN state ELSE 'cancelled' END, payload=NULL,error=NULL WHERE library_id=%s AND deck_id=%s", (library_id, deck_id))
+            connection.execute("DELETE FROM search.image_vectors v USING search.image_jobs j WHERE v.job_id=j.id AND j.library_id=%s AND j.deck_id=%s", (library_id, deck_id))
+            connection.execute("UPDATE search.image_decks SET active_revision=NULL WHERE library_id=%s AND deck_id=%s", (library_id, deck_id))
 
     def search(self, request: SearchRequest, vector: list[float] | None,
                degraded_warning: WarningDetail | None, *, deadline: float,

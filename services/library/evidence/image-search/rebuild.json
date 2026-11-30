@@ -1,0 +1,8 @@
+{
+  "new_profile_maintenance": true,
+  "image_query_during_maintenance": 503,
+  "text_query_during_maintenance": 200,
+  "keyed_rebuild_replay": true,
+  "activation_complete": true,
+  "new_profile_results": true
+}

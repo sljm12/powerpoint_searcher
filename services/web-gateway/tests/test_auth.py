@@ -18,6 +18,7 @@ def test_passphrase_session_and_csrf_logout(monkeypatch, tmp_path):
     monkeypatch.setenv("FRONTEND_DIST", str(tmp_path))
     create_app = importlib.import_module("gateway.main").create_app
     with TestClient(create_app(), base_url="http://127.0.0.1:8080") as client:
+        assert client.get("/internal/v1/image-index/decks/example").status_code == 404
         assert client.get("/auth/session").status_code == 401
         assert client.post("/auth/login", json={"passphrase": "incorrect phrase"}).status_code == 401
         denied_origin = client.post(

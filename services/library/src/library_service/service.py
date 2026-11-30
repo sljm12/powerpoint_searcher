@@ -9,6 +9,7 @@ from .models import (ErrorDetail, Job, Manifest, SearchDeckMatches, SearchQuery,
                      SearchStatus, ServiceError)
 from .search import SearchClient, SearchError
 from .store import Store, Work
+from .image_search import ImageSearch
 
 
 class Library:
@@ -18,6 +19,7 @@ class Library:
         self.store, self.extraction, self.search = store, extraction, search
         self.poll_interval, self.retry_limit = poll_interval, retry_limit
         self.search_backfill = search_backfill
+        self.images = ImageSearch(store, search, poll_interval) if search and store.image_search_enabled else None
         self.wake = asyncio.Event()
 
     @staticmethod
@@ -370,6 +372,8 @@ class Library:
             if await self.reconcile_search_one():
                 continue
             if await self.reconcile_one():
+                continue
+            if self.images is not None and await self.images.reconcile():
                 continue
             if await asyncio.to_thread(self.backfill_search_one):
                 continue

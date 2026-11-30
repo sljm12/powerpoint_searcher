@@ -91,6 +91,7 @@ test("reads policy without exposing a backend authorization header", async () =>
     assert.deepEqual(await new LibraryClient("csrf-token").uploadPolicy(), {
       include_notes: false,
       search: { state: "not_configured", profile_id: null, model: null, location: null, disclosure: "Text search is not configured.", maintenance: false },
+      image_search: { state: "not_configured", profile_id: null, model: null, location: null, disclosure: "Image search is not configured.", maintenance: false },
     });
   } finally {
     globalThis.fetch = originalFetch;
@@ -183,4 +184,92 @@ test("validates library search responses and keeps snippets as plain text", asyn
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+function imageStatus() {
+  return { state: "ready", index_revision: 1, source_revision: 1, generation_id: generationId,
+    profile_id: "image-profile", job_id: generationId, completed_assets: 1, total_assets: 1, error: null };
+}
+
+function imageResponse() {
+  return { profile_id: "image-profile", coverage: { ready_decks: 1, total_decks: 2 }, matches: [{
+    deck_id: deckId, generation_id: generationId, index_revision: 1, asset_id: assetId, sha256: checksum,
+    slide_number: 1, occurrence_id: "slide-1-shape-1", scope: "graphics", role: "contextual_crop",
+    distance: 0.2, filename: "team.pptx", media_type: "image/png",
+    preview_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${assetId}`,
+    download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${assetId}`,
+    warnings: [{ code: "crop", message: "Surrounding content may be present." }],
+  }] };
+}
+
+test("parses image indexing separately from slide text and rejects impossible progress", () => {
+  assert.equal(parseDeck({ ...validDeck(), image_search: imageStatus() }).image_search.state, "ready");
+  assert.throws(() => parseDeck({ ...validDeck(), image_search: { ...imageStatus(), completed_assets: 2 } }), /progress/);
+  assert.throws(() => parseDeck({ ...validDeck(), image_search: { ...imageStatus(), generation_id: "other" } }), /generation/);
+});
+
+test("image query uses the session and validates generation-bound matched downloads", async () => {
+  const originalFetch = globalThis.fetch;
+  const controller = new AbortController();
+  let fixture = imageResponse();
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "/v1/image-search");
+    assert.equal(init.signal, controller.signal);
+    assert.equal(new Headers(init.headers).get("X-CSRF-Token"), "csrf-token");
+    assert.equal(new Headers(init.headers).get("Authorization"), null);
+    assert.deepEqual(JSON.parse(init.body), { query: "circular process", scope: "graphics", deck_id: deckId, limit: 1 });
+    return Response.json(fixture);
+  };
+  try {
+    const client = new LibraryClient("csrf-token");
+    const query = () => client.imageSearch("circular process", "graphics", { deckId, limit: 1, signal: controller.signal });
+    const result = await query();
+    assert.equal(result.matches[0].warnings[0].code, "crop");
+    for (const update of [
+      { preview_url: "https://example.invalid/image.png" },
+      { download_url: `/v1/decks/${deckId}/generations/${generationId}/assets/${generationId}` },
+      { generation_id: assetId }, { scope: "slide_images" }, { role: "slide_preview" },
+      { occurrence_id: null }, { distance: "0.2" }, { sha256: "bad" },
+    ]) {
+      fixture = imageResponse();
+      Object.assign(fixture.matches[0], update);
+      await assert.rejects(query(), /Invalid/);
+    }
+    fixture = imageResponse();
+    fixture.matches.push({ ...fixture.matches[0] });
+    await assert.rejects(query(), /Duplicate|limit/);
+    fixture = imageResponse();
+    fixture.coverage.ready_decks = 3;
+    await assert.rejects(query(), /coverage/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("slide-image results require a slide preview and no graphic occurrence", async () => {
+  const originalFetch = globalThis.fetch;
+  const fixture = imageResponse();
+  Object.assign(fixture.matches[0], { scope: "slide_images", role: "slide_preview", occurrence_id: null });
+  globalThis.fetch = async () => Response.json(fixture);
+  try {
+    assert.equal((await new LibraryClient("csrf-token").imageSearch("whole slide", "slide_images")).matches[0].scope, "slide_images");
+    fixture.matches[0].role = "original_picture";
+    await assert.rejects(new LibraryClient("csrf-token").imageSearch("whole slide", "slide_images"), /identity/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("uncertain image retry keeps its idempotency key and parses the independent status", async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, `/v1/decks/${deckId}/image-search/retry`);
+    keys.push(new Headers(init.headers).get("Idempotency-Key"));
+    if (keys.length === 1) throw new TypeError("response lost");
+    return Response.json(imageStatus());
+  };
+  try {
+    const client = new LibraryClient("csrf-token");
+    await assert.rejects(client.retryImageSearch(deckId), /response lost/);
+    assert.equal((await client.retryImageSearch(deckId)).completed_assets, 1);
+    assert.equal(keys[0], keys[1]);
+  } finally { globalThis.fetch = originalFetch; }
 });

@@ -37,6 +37,10 @@ class Settings:
     embedding_location: str
     allow_cloud: bool
 
+    image_profile: str = ""
+    image_library_url: str = ""
+    image_library_token: str = ""
+
     @classmethod
     def from_environment(cls) -> Settings:
         def integer(name: str, default: int | None = None) -> int:
@@ -92,6 +96,9 @@ class Settings:
             max_response_bytes=integer("SEARCH_EMBEDDING_MAX_RESPONSE_BYTES", 8 * 1024 * 1024),
             embedding_location=location,
             allow_cloud=allow_cloud,
+            image_profile=os.getenv("SEARCH_IMAGE_PROFILE", ""),
+            image_library_url=os.getenv("SEARCH_IMAGE_LIBRARY_URL", ""),
+            image_library_token=os.getenv("SEARCH_IMAGE_LIBRARY_TOKEN", ""),
         )
         settings.validate()
         return settings

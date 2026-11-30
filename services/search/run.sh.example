@@ -4,3 +4,8 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 exec uv run --env-file .env --locked python -m search_service
+
+# Optional local visual index; leave unset to disable image indexing/query.
+# export SEARCH_IMAGE_PROFILE="$PWD/../siglip2/profiles/cpu.json"
+# export SEARCH_IMAGE_LIBRARY_URL="http://127.0.0.1:8500"
+# export SEARCH_IMAGE_LIBRARY_TOKEN="${LIBRARY_IMAGE_READ_TOKEN:?Set the dedicated private read credential}"

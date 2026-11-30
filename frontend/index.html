@@ -45,13 +45,19 @@
         <section class="search-panel card" aria-labelledby="search-title">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">TEXT SEARCH</p>
-              <h2 id="search-title">Find slides by meaning</h2>
+              <p class="eyebrow">LIBRARY SEARCH</p>
+              <h2 id="search-title">Find slides and graphics</h2>
             </div>
           </div>
           <p id="search-disclosure" class="hint"></p>
           <form id="search-form" class="search-form">
-            <label for="search-query">Search slide text and included speaker notes</label>
+            <div class="search-filters">
+              <div><label for="search-scope">Search in</label><select id="search-scope" class="column-select" name="scope">
+                <option value="slide_text">Slide text</option><option value="graphics" disabled>Graphics</option><option value="slide_images" disabled>Slide images</option>
+              </select></div>
+              <div><label for="search-deck">Deck</label><select id="search-deck" class="column-select" name="deck"><option value="">All decks</option></select></div>
+            </div>
+            <label id="search-query-label" for="search-query">Search slide text and included speaker notes</label>
             <div class="inline-field">
               <input id="search-query" name="query" type="search" maxlength="2000" required placeholder="Try a phrase or question" />
               <button id="search-submit" class="button button-accent" type="submit">Search slides</button>
@@ -83,7 +89,7 @@
           <div id="deletion-list" class="deletion-list" aria-live="polite"></div>
         </section>
         <div id="decks" class="deck-list"></div>
-        <p class="footnote">Search covers native slide text and included speaker notes. Text inside images and visual meaning are not indexed.</p>
+        <p class="footnote">Choose Slide text for native text and included notes. When image search is enabled, Graphics and Slide images find visual matches using a local image model.</p>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>

@@ -152,3 +152,22 @@ To restore, stop the participating services and preserve the current roots and d
 The library's canonical copy remains until deletion is fenced locally. The cleanup worker removes it before waiting for extraction, even during an extraction outage. Extraction retains a private work copy for retries and all derived assets until its deletion completes. There is no third copy of derivatives in the library. Retired extraction generations can make an older open preview unavailable, so clients must refresh the whole manifest after a generation change.
 
 PostgreSQL WAL, inactive database copies, and database backups have separate retention. They do not inherit SQLite's `secure_delete` behavior. Coordinate their retention with the original-file and extraction backups.
+
+## Local image search
+
+Image search is disabled by default. Configure the existing `LIBRARY_SEARCH_URL`/`LIBRARY_SEARCH_TOKEN`, then set `LIBRARY_IMAGE_SEARCH_ENABLED=true` and a distinct `LIBRARY_IMAGE_READ_TOKEN` (at least 32 printable ASCII bytes). Configure the same read token and this Library's origin in Search using `SEARCH_IMAGE_LIBRARY_TOKEN` and `SEARCH_IMAGE_LIBRARY_URL`. Search also needs a provisioned, pinned local image model profile. Never expose the read token to browsers or reuse another service/operator token. [Image contracts](API.md#image-search).
+
+The worker backfills existing published manifests without extraction and records new image intents atomically with publication. Both SQLite and PostgreSQL persist these optional fields in the existing owned metadata records; legacy decks default to no image status. Back up metadata and the `image-reindex/` operation directory with the existing coordinated library backup. Image status, retry and maintenance are independent of text indexing. A profile change needs the admin-only image rebuild route, using the existing `LIBRARY_SEARCH_ADMIN_TOKEN`; failed revisions may be explicitly excluded. Rebuild operations resume after restart.
+
+To roll back enablement, set `LIBRARY_IMAGE_SEARCH_ENABLED=false` while preserving the Search URL/token and Search's extended deletion implementation. Cleanup still sends permanent deck fences and removes image-only indexes. Purge visual derivatives before deploying Search code lacking image cleanup. After restore, replay newer Library deletion fences before reopening queries, as for the existing text index. Model qualification, representative quality acceptance and target hardware measurements are release gates; feature implementation alone does not satisfy them.
+
+Run the normal module checks (`uv run --locked pytest`, `uv run --locked ruff check src tests`, `uv run --locked mypy src`). New image tests cover eligibility, durable publication/backfill, lost submission responses, restart, empty selections, stale candidate refill, timeout propagation, read-token isolation, deletion with dispatch disabled, and durable profile rebuild/replacement tracking. Set the existing disposable `LIBRARY_TEST_POSTGRES_DSN` to exercise the PostgreSQL parameter too. The [running image workflow checker](scripts/check_image_workflow.py) verifies real HTTP integration when its documented local dependencies are available.
+
+From the repository root, with the updated Library, Extraction, migrated Search and local image encoder running:
+
+```sh
+uv run --locked --project services/library python services/library/scripts/check_image_workflow.py \
+  --base-url http://127.0.0.1:8500 --fixture /path/to/sanitized.pptx --query "blue rocket icon"
+```
+
+Set `LIBRARY_TOKEN` in the private environment first. Use a sanitized fixture with at least one visible slide preview and eligible graphic. The checker uploads a new deck and deletes only that deck in cleanup. It exercises keyed upload replay, both scopes, manifest associations, preview/download and original checksums, replacement, stale generation revocation, and deletion racing reprocessing. It never reads credentials from committed configuration. [Verified workflow evidence](evidence/image-search.md).

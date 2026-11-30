@@ -1,0 +1,292 @@
+{
+  "split": "development",
+  "metrics": {
+    "all": {
+      "queries": 12,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.875
+    },
+    "scope:graphics": {
+      "queries": 12,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.875
+    },
+    "language:en": {
+      "queries": 4,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.875
+    },
+    "type:diagram": {
+      "queries": 6,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0
+    },
+    "scope_type:graphics:diagram": {
+      "queries": 6,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0
+    },
+    "language:es": {
+      "queries": 4,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.875
+    },
+    "language:zh": {
+      "queries": 4,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.875
+    },
+    "type:chart": {
+      "queries": 6,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.75
+    },
+    "scope_type:graphics:chart": {
+      "queries": 6,
+      "failures": 0,
+      "timeouts": 0,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.75
+    }
+  },
+  "cases": [
+    {
+      "case_id": "development-graphics-circular-en",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.928149102000134
+    },
+    {
+      "case_id": "development-graphics-circular-es",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8631893429997035
+    },
+    {
+      "case_id": "development-graphics-circular-zh",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8360011380000287
+    },
+    {
+      "case_id": "development-graphics-linear-en",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8475724609997997
+    },
+    {
+      "case_id": "development-graphics-linear-es",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8499015899997175
+    },
+    {
+      "case_id": "development-graphics-linear-zh",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8420321379999223
+    },
+    {
+      "case_id": "development-graphics-rising-en",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8591612499999428
+    },
+    {
+      "case_id": "development-graphics-rising-es",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.5,
+      "error": null,
+      "seconds": 0.8422955360001652
+    },
+    {
+      "case_id": "development-graphics-rising-zh",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.5,
+      "error": null,
+      "seconds": 0.8666515770000842
+    },
+    {
+      "case_id": "development-graphics-falling-en",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.5,
+      "error": null,
+      "seconds": 0.8426921589998528
+    },
+    {
+      "case_id": "development-graphics-falling-es",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8621303260001696
+    },
+    {
+      "case_id": "development-graphics-falling-zh",
+      "recall_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "error": null,
+      "seconds": 0.8467614430001049
+    }
+  ],
+  "profile_fingerprint": "6ed165beff3a9d52929caff6621943aae7c895e8c5f13a8b3ae77bdbdc64eaae",
+  "vectors": 4,
+  "assets": 4,
+  "timing": "serial text inference and ranking; snapshot loading excluded; no server cache reset",
+  "outcomes": [
+    {
+      "case_id": "development-graphics-circular-en",
+      "paths": [
+        "development/graphics/circular.png",
+        "development/graphics/linear.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png"
+      ],
+      "error": null,
+      "seconds": 0.928149102000134
+    },
+    {
+      "case_id": "development-graphics-circular-es",
+      "paths": [
+        "development/graphics/circular.png",
+        "development/graphics/linear.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png"
+      ],
+      "error": null,
+      "seconds": 0.8631893429997035
+    },
+    {
+      "case_id": "development-graphics-circular-zh",
+      "paths": [
+        "development/graphics/circular.png",
+        "development/graphics/linear.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png"
+      ],
+      "error": null,
+      "seconds": 0.8360011380000287
+    },
+    {
+      "case_id": "development-graphics-linear-en",
+      "paths": [
+        "development/graphics/linear.png",
+        "development/graphics/circular.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png"
+      ],
+      "error": null,
+      "seconds": 0.8475724609997997
+    },
+    {
+      "case_id": "development-graphics-linear-es",
+      "paths": [
+        "development/graphics/linear.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8499015899997175
+    },
+    {
+      "case_id": "development-graphics-linear-zh",
+      "paths": [
+        "development/graphics/linear.png",
+        "development/graphics/circular.png",
+        "development/graphics/falling.png",
+        "development/graphics/rising.png"
+      ],
+      "error": null,
+      "seconds": 0.8420321379999223
+    },
+    {
+      "case_id": "development-graphics-rising-en",
+      "paths": [
+        "development/graphics/rising.png",
+        "development/graphics/falling.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8591612499999428
+    },
+    {
+      "case_id": "development-graphics-rising-es",
+      "paths": [
+        "development/graphics/falling.png",
+        "development/graphics/rising.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8422955360001652
+    },
+    {
+      "case_id": "development-graphics-rising-zh",
+      "paths": [
+        "development/graphics/falling.png",
+        "development/graphics/rising.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8666515770000842
+    },
+    {
+      "case_id": "development-graphics-falling-en",
+      "paths": [
+        "development/graphics/rising.png",
+        "development/graphics/falling.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8426921589998528
+    },
+    {
+      "case_id": "development-graphics-falling-es",
+      "paths": [
+        "development/graphics/falling.png",
+        "development/graphics/rising.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8621303260001696
+    },
+    {
+      "case_id": "development-graphics-falling-zh",
+      "paths": [
+        "development/graphics/falling.png",
+        "development/graphics/rising.png",
+        "development/graphics/linear.png",
+        "development/graphics/circular.png"
+      ],
+      "error": null,
+      "seconds": 0.8467614430001049
+    }
+  ]
+}

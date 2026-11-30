@@ -18,3 +18,5 @@ For local-only use, set `GATEWAY_LOCAL_MODE=true`, `GATEWAY_ALLOWED_HOSTS=127.0.
 | `/v1/{path}` | Requires cookie; mutations also require `X-CSRF-Token`. Forwards method, query, body, status, safe content headers, request ID, and response bytes to the fixed library origin with server-side bearer auth. |
 
 Credential and session responses use `Cache-Control: no-store`. Caller authorization, cookies, host, and forwarded identity headers are removed. Mutations are never retried. Upstream timeout returns 504; outage returns 502. Content responses stream and retain library status/error envelopes. Requests and content are not logged. Local mode uses a non-Secure cookie because it runs on loopback HTTP; team mode requires HTTPS and Secure cookies.
+
+Image-search public `/v1/` requests use the same session, origin and CSRF rules. `/internal/` paths return 404 and are never proxied to Library, including image-index raster pulls. The dedicated image-read credential stays between Search and Library.
