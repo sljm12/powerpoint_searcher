@@ -58,6 +58,7 @@ Each module documents its own configuration, API, dependencies, and independent 
 - [Library](services/library/README.md)
 - [Search](services/search/README.md)
 - [Local SigLIP 2 endpoint](services/siglip2/README.md): isolated CPU/CUDA environments for the image-search experiment.
+- [Local PaddleOCR-VL endpoint](services/paddleocr-vl/README.md) provides CPU and CUDA launchers for image recognition.
 
 ## Project documents
 
