@@ -75,6 +75,16 @@ All content routes require `Authorization: Bearer $EX1_TOKEN`. The service accep
 
 Extraction is complete only when every required slide preview and drawable occurrence has a valid rendition or explicit supported outcome. Original embedded picture bytes remain separately downloadable. Failed conversions do not replace a previous complete generation. Deletion fences jobs and publication before removing content. Linux confinement currently covers LibreOffice conversion; Python package inspection still runs in the service process. See [LIMITATIONS.md](LIMITATIONS.md) for unresolved security, platform, and fidelity gates.
 
+## Remove external hyperlinks
+
+To remove external hyperlinks from a presentation that upload validation rejects, run this from the service directory:
+
+```sh
+uv run --locked python scripts/strip_hyperlinks.py input.pptx output.pptx
+```
+
+The command writes a new file and reports the number of hyperlink relationships removed from slides, notes, and other presentation parts. It preserves the original, visible text, and internal slide navigation. Other external relationships, such as linked media, still require separate handling before upload.
+
 ## Verify independently
 
 ```powershell
