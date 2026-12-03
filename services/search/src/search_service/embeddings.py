@@ -86,9 +86,12 @@ class Embeddings:
             raise EmbeddingError("invalid_embedding_response", False) from None
         if not isinstance(record, dict) or not isinstance(record.get("data"), list):
             raise EmbeddingError("invalid_embedding_response", False)
-        if record.get("model") != (
-            self.settings.embedding_expected_model or self.settings.embedding_model
-        ):
+        requested_model = self.settings.embedding_model
+        expected_model = self.settings.embedding_expected_model or requested_model
+        expected_models = [expected_model]
+        if requested_model.casefold() == expected_model.casefold():
+            expected_models.append(requested_model)
+        if record.get("model") not in expected_models:
             raise EmbeddingError("unexpected_embedding_model", False)
         data = record["data"]
         if len(data) != len(inputs):

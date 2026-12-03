@@ -70,6 +70,31 @@ def test_sends_dimensions_only_when_configured() -> None:
     asyncio.run(run())
 
 
+@pytest.mark.parametrize(("response_model", "accepted"), [
+    ("qwen/qwen3-embedding-8b", True),
+    ("Qwen/Qwen3-Embedding-8B", True),
+    ("qwen/qwen3-embedding-4b", False),
+])
+def test_matches_configured_model_spellings(response_model: str, accepted: bool) -> None:
+    async def run() -> None:
+        config = replace(settings(), embedding_model="qwen/qwen3-embedding-8b",
+                         embedding_expected_model="Qwen/Qwen3-Embedding-8B")
+        response = httpx.Response(200, json={"model": response_model, "data": [
+            {"index": 0, "embedding": [3, 4]},
+        ]})
+        client = Embeddings(config, httpx.MockTransport(lambda _: response))
+        try:
+            if accepted:
+                assert await client.embed(["Synthetic text"]) == [[0.6, 0.8]]
+            else:
+                with pytest.raises(EmbeddingError, match="unexpected_embedding_model"):
+                    await client.embed(["Synthetic text"])
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize(("status", "retryable", "requests"), [(429, True, 3), (401, False, 1)])
 def test_retries_only_transient_local_indexing_failures(
     status: int, retryable: bool, requests: int, monkeypatch: pytest.MonkeyPatch
